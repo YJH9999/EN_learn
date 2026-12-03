@@ -629,6 +629,7 @@ html.drag-lock, html.drag-lock body { overscroll-behavior: none; }
 .flashcard:active .flashcard-inner { transform: rotateY(var(--flip)) scale(.985); }
 .flash-face {
   grid-area: 1 / 1;
+  color: var(--ink);          /* v3.3.2：显式声明，避免 3D 翻转图层里继承色不刷新（深色下释义看不见） */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1777,10 +1778,10 @@ body.drawer-open { overflow: hidden; }
   .quiz-spell { flex-direction: column; }
   .quiz-review-row .w { width: 96px; font-size: 14px; }
 
-  /* 词库表格：隐藏音标、层级两列，自适应不横向滚动 */
+  /* 词库表格：隐藏音标、层级两列（v3.3.2 新增考频列后序号顺延），自适应不横向滚动 */
   .word-table { min-width: 0; }
   .word-table th:nth-child(2), .word-table td:nth-child(2),
-  .word-table th:nth-child(4), .word-table td:nth-child(4) { display: none; }
+  .word-table th:nth-child(5), .word-table td:nth-child(5) { display: none; }
   .word-table th, .word-table td { padding: 11px 12px; }
   .tier-filters { flex-wrap: wrap; }
 
@@ -3205,3 +3206,167 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 }
 .upd-src:hover { color: var(--ink-sub); }
 .upd-src b { font-weight: 600; color: var(--ink-sub); }
+
+/* =========================================================================
+ * v3.3.2 · 真题语料（考频 / CEFR / 真题例句）与词库合并
+ * 设计取自「懒笔记 · 英语真题站」：暖纸底 + 衬线英文 + 琥珀强调 + 大写小字距眉标
+ * ========================================================================= */
+:root {
+  --exam-paper: #faf7f2;        /* 暖纸底（真题档案） */
+  --exam-line: #e8dfd1;         /* 暖调分隔线 */
+  --exam-ink: #4a4136;          /* 暖调正文 */
+  --exam-accent: #b07a34;       /* 琥珀强调 */
+  --exam-accent-soft: #f1e4cf;
+  --exam-mark: rgba(214, 158, 74, .26);  /* 例句里高亮单词 */
+  --serif-en: "Iowan Old Style", Charter, "Source Serif Pro", Georgia, "Songti SC", "Times New Roman", serif;
+}
+:root[data-theme="dark"] {
+  --exam-paper: #221f1b;
+  --exam-line: #38322a;
+  --exam-ink: #d9cfc0;
+  --exam-accent: #d8a45f;
+  --exam-accent-soft: #342a1e;
+  --exam-mark: rgba(216, 164, 95, .22);
+}
+
+/* ---- 学习卡片背面 · 真题档案 ---- */
+.exam-file {
+  width: 100%; margin-top: 18px; text-align: left;
+  background: var(--exam-paper); border: 1px solid var(--exam-line);
+  border-radius: 10px; padding: 14px 16px 16px;
+  max-height: 52vh; overflow-y: auto; overscroll-behavior: contain;
+}
+.exam-file__head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.exam-file__kicker {
+  font-size: 10px; letter-spacing: 2.4px; text-transform: uppercase;
+  color: var(--exam-accent); font-weight: 700;
+}
+.exam-file__head::after {
+  content: ''; flex: 1; height: 1px; background: var(--exam-line);
+}
+.exam-cefr {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .6px;
+  color: var(--exam-accent); background: var(--exam-accent-soft);
+  border-radius: 999px; padding: 1px 8px; order: 2;
+}
+.exam-cefr.cefr-a { color: var(--good); background: var(--good-soft); }
+.exam-cefr.cefr-b { color: var(--warn); background: var(--warn-soft); }
+.exam-cefr.cefr-c { color: var(--tier1); background: var(--tier1-soft); }
+
+.exam-freq { margin-bottom: 12px; }
+.exam-freq__meta {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; color: var(--ink-sub); margin-bottom: 5px;
+}
+.exam-freq__meta b { color: var(--exam-accent); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.exam-freq__pct { font-size: 11px; color: var(--ink-muted); letter-spacing: .3px; }
+.exam-freq__track {
+  height: 5px; border-radius: 999px; background: var(--exam-accent-soft); overflow: hidden;
+}
+.exam-freq__fill {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--exam-accent), #d8a45f);
+  transition: width .5s var(--ease-out-quart);
+}
+
+.exam-sent { padding-top: 10px; border-top: 1px dashed var(--exam-line); }
+.exam-sent + .exam-sent { margin-top: 10px; }
+.exam-sent__en {
+  font-family: var(--serif-en); font-size: 14.5px; line-height: 1.62;
+  color: var(--exam-ink); text-align: left;
+}
+.exam-sent__en mark {
+  background: var(--exam-mark); color: inherit; border-radius: 3px;
+  padding: 0 2px; font-weight: 600;
+}
+.exam-sent__cn { font-size: 12.5px; color: var(--ink-sub); line-height: 1.6; margin-top: 5px; }
+.exam-sent__meta {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;
+  font-size: 10.5px; color: var(--ink-muted); letter-spacing: .2px;
+}
+.exam-sent__sense {
+  color: var(--exam-accent); background: var(--exam-accent-soft);
+  border-radius: 4px; padding: 0 6px; font-weight: 600;
+}
+.exam-sent__note {
+  margin-top: 7px; font-size: 11.5px; line-height: 1.65; color: var(--ink-muted);
+  border-left: 2px solid var(--exam-line); padding-left: 9px;
+}
+.exam-sent__more {
+  margin-top: 9px; background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 11.5px; color: var(--exam-accent);
+  border-bottom: 1px dashed currentColor;
+}
+
+/* ---- 词库表 · 考频列 ---- */
+.w-freq { white-space: nowrap; }
+.w-freq__n { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-sub); }
+.w-freq__n.hot { color: var(--tier1); font-weight: 700; }
+.w-freq__n.warm { color: var(--warn); font-weight: 600; }
+.w-freq__empty { color: var(--ink-muted); font-size: 12px; }
+.w-freq__bar {
+  display: block; height: 3px; border-radius: 999px; margin-top: 4px;
+  background: var(--exam-accent-soft); overflow: hidden; width: 54px;
+}
+.w-freq__bar i { display: block; height: 100%; background: var(--exam-accent); }
+
+/* ---- 合并词库 ---- */
+.merge-list {
+  display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px;
+  max-height: 40vh; overflow-y: auto;
+}
+.merge-item {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  padding: 10px 12px; transition: border-color .15s var(--ease-out), background .15s var(--ease-out);
+}
+.merge-item:hover { border-color: var(--accent); }
+.merge-item.on { border-color: var(--accent); background: var(--accent-soft); }
+.merge-item input { accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+.merge-item__name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+.merge-item__name small {
+  display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-muted); margin-top: 2px;
+}
+.merge-item__count { font-size: 12px; color: var(--ink-sub); flex-shrink: 0; }
+.merge-opt { margin-bottom: 12px; }
+.merge-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.merge-check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.merge-hint { font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; margin-top: 5px; padding-left: 24px; }
+.merge-name-row { margin-bottom: 10px; }
+.merge-summary {
+  font-size: 12px; color: var(--ink-sub); line-height: 1.65;
+  background: var(--paper); border-radius: 8px; padding: 9px 11px; margin-bottom: 12px;
+}
+.merge-summary b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.merge-actions { display: flex; gap: 10px; }
+.merge-actions .btn { flex: 1; }
+
+@media (max-width: 720px) {
+  .exam-file { max-height: 50vh; padding: 12px 13px 14px; }
+  .exam-sent__en { font-size: 13.5px; }
+  .merge-list { max-height: 34vh; }
+}
+
+/* 词库表六列：桌面端给足最小宽度；移动端把考频收进「单词」单元格里的小字，只留三列 */
+#view-library .word-table { min-width: 680px; }
+.w-freq-mini { display: none; }
+@media (max-width: 720px) {
+  #view-library .word-table { min-width: 0; }
+  .word-table th:nth-child(4), .word-table td:nth-child(4) { display: none; }
+  .w-freq-mini {
+    display: inline-block; margin-left: 6px; vertical-align: 2px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0;
+    color: var(--exam-accent); background: var(--exam-accent-soft);
+    border-radius: 4px; padding: 0 5px; font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 题型分布小标签（真题档案内） */
+.exam-dist { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.exam-dist__chip {
+  font-size: 10.5px; color: var(--ink-sub); letter-spacing: .2px;
+  background: var(--paper-raised); border: 1px solid var(--exam-line);
+  border-radius: 999px; padding: 1px 7px;
+}
+.exam-dist__chip b { color: var(--exam-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] .exam-dist__chip { background: #262320; }

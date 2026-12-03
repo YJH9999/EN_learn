@@ -22,6 +22,7 @@
       <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.8 12 3.2l9 7.6"/><path d="M5.4 9.6V20.8h13.2V9.6"/><path d="M9.8 20.8v-5.4h4.4v5.4"/></symbol>
       <symbol id="ic-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
       <symbol id="ic-book-open" viewBox="0 0 24 24"><path d="M2.5 4.5H8a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 4.5H16a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h6.5z"/></symbol>
+      <symbol id="ic-layers" viewBox="0 0 24 24"><path d="M12 3 2.8 8.2 12 13.4l9.2-5.2z"/><path d="M2.8 12.6 12 17.8l9.2-5.2"/><path d="M2.8 17 12 22.2 21.2 17"/></symbol>
       <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M11.5 4.5H4.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.8a2.1 2.1 0 0 1 3 3L12.4 14.8l-4.2 1.2 1.2-4.2z"/></symbol>
       <symbol id="ic-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
       <symbol id="ic-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
@@ -81,7 +82,7 @@
           <div class="today-mini-nums"><span id="miniDone">0</span> / <span id="miniTotal">0</span></div>
           <div class="today-mini-bar"><div id="miniBar" class="today-mini-fill"></div></div>
         </div>
-        <div class="streak"><svg class="streak-flame" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3 4 7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 4-8 7-12z"/></svg> 连续 <span id="miniStreak">0</span> 天<span class="sidebar-ver">v3.3.1</span></div>
+        <div class="streak"><svg class="streak-flame" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3 4 7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 4-8 7-12z"/></svg> 连续 <span id="miniStreak">0</span> 天<span class="sidebar-ver">v3.3.2</span></div>
       </div>
     </aside>
 
@@ -286,6 +287,19 @@
                 <div class="flash-meaning" id="flashMeaning"></div>
                 <div class="flash-example hidden" id="flashExample"></div>
                 <div class="flash-example-cn hidden" id="flashExampleCn"></div>
+                <!-- v3.3.2 真题档案：考频 / CEFR / 真题例句（只出现在学习页，速记不显示） -->
+                <div class="exam-file hidden" id="flashExam">
+                  <div class="exam-file__head">
+                    <span class="exam-file__kicker" id="flashExamKicker">真题档案</span>
+                    <span class="exam-cefr hidden" id="flashCefr"></span>
+                  </div>
+                  <div class="exam-freq hidden" id="flashFreq">
+                    <div class="exam-freq__meta"><span id="flashFreqText"></span><span class="exam-freq__pct" id="flashFreqPct"></span></div>
+                    <div class="exam-freq__track"><div class="exam-freq__fill" id="flashFreqFill"></div></div>
+                    <div class="exam-dist" id="flashDist"></div>
+                  </div>
+                  <div class="exam-sents" id="flashSents"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -395,7 +409,7 @@
         <div class="library-count" id="libCount"></div>
         <div class="word-table-wrap">
           <table class="word-table">
-            <thead><tr><th>单词</th><th>音标</th><th>释义</th><th>层级</th><th>状态</th></tr></thead>
+            <thead><tr><th>单词</th><th>音标</th><th>释义</th><th>考频</th><th>层级</th><th>状态</th></tr></thead>
             <tbody id="libTableBody"></tbody>
           </table>
         </div>
@@ -926,6 +940,15 @@ Sheet1、Sheet2… 可合并成一本，也可各自成书。
               <span class="set-link-main"><span class="set-label">导入词书</span><span class="set-desc">从 Excel / CSV / TXT / JSON 导入</span></span>
               <span class="set-link-arrow">›</span>
             </button>
+            <button class="set-link" id="setMergeBtn">
+              <span class="set-link-icon"><svg class="ic"><use href="#ic-layers"/></svg></span>
+              <span class="set-link-main"><span class="set-label">合并词库</span><span class="set-desc">把几本词书并成一本，可选合并后是否保留原词书</span></span>
+              <span class="set-link-arrow">›</span>
+            </button>
+            <div class="set-sub hidden" id="setHiddenBox">
+              <div class="set-sub-title">已隐藏的词书</div>
+              <div id="setHiddenLists" class="custom-lists"></div>
+            </div>
             <div class="set-sub">
               <div class="set-sub-title">我的词书</div>
               <div id="setListsBox" class="custom-lists"></div>
@@ -1196,6 +1219,28 @@ Sheet1、Sheet2… 可合并成一本，也可各自成书。
     </div>
   </div>
 
+  <!-- v3.3.2：合并词库 -->
+  <div class="cp-mask" id="mergeMask" aria-hidden="true">
+    <div class="cp-card" role="dialog" aria-modal="true" aria-label="合并词库">
+      <div class="cp-title">合并词库</div>
+      <div class="cp-sub">勾选要合并的词书，去重后并成一本新词书。重复的词会自动取更全的音标、释义与例句。</div>
+      <div class="merge-list" id="mergeList"></div>
+      <div class="merge-opt">
+        <label class="merge-check"><input type="checkbox" id="mergeKeepOrigin" checked><span>合并后保留原词书</span></label>
+        <div class="merge-hint" id="mergeKeepHint">取消勾选会在合并后移除原词书（内置词书只是从列表隐藏，可在设置里恢复）</div>
+      </div>
+      <div class="form-row merge-name-row">
+        <label for="mergeName">新词书名</label>
+        <input type="text" id="mergeName" class="input" maxlength="24" placeholder="例如 四级 + 考研冲刺">
+      </div>
+      <div class="merge-summary" id="mergeSummary"></div>
+      <div class="merge-actions">
+        <button class="btn btn-outline" id="mergeCancel">取消</button>
+        <button class="btn btn-primary" id="mergeOk">合并</button>
+      </div>
+    </div>
+  </div>
+
   <!-- v3.3.0：切词书时的速记标记同步询问 -->
   <div class="cp-mask" id="roteSyncMask" aria-hidden="true">
     <div class="cp-card" role="dialog" aria-modal="true" aria-label="同步速记标记">
@@ -1309,6 +1354,7 @@ Sheet1、Sheet2… 可合并成一本，也可各自成书。
   <script src="lib/supabase.js" defer></script>
   <script src="sync.js" defer></script>
   <script src="data/words.js" defer></script>
+  <script src="data/exam-corpus.js" defer></script>
   <script src="data/courses.js" defer></script>
   <script src="app.js" defer></script>
 </body>

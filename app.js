@@ -10,10 +10,24 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.3.1';
+const APP_VERSION = '3.3.2';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.3.2',
+    date: '2026-12-03',
+    title: '真题语料 · 考研词库 · 合并词库',
+    items: [
+      '新增「考研英语」词库（1199 词）：连同四级、六级一起接入懒笔记英语真题站的高频词表，四级补入 382 个、六级补入 395 个站点真题里出现过、词书里原本没有的词',
+      '学习卡背面新增「真题档案」：这个词在多少句真题里出现过（考频）、CEFR 难度、题型分布，以及带出处和中文翻译的真题例句与语境解析；速记页保持干净，不显示这些内容',
+      '词库表格新增「考频」列：一眼看出哪些词是真题常客，按对数刻度画小条，高频词用红色标出',
+      '文件夹里的《四级词汇表》已并入：690 个核心词成为独立词库「四级词汇表（690 词）」，音标、释义按统一格式重排',
+      '设置 → 词书管理新增「合并词库」：勾选几本词书合成一本，重复的词只留一份并自动取更全的音标、释义、例句；合并后可选保留原词书，不保留时自建词书删除、内置词书收进「已隐藏」随时可恢复',
+      '全库释义与音标统一清洗：多余空格、中文标点前的空格、括号内空格、音标里的 (for v.) 注释、词性之间统一用 ｜ 分段，例句译文补全句末标点',
+      '界面借鉴真题站的做法：暖纸底卡片、衬线英文例句、琥珀色关键词高亮、大写小字距眉标，深浅色主题各自适配',
+    ],
+  },
   {
     v: '3.3.1',
     date: '2026-11-23',
@@ -562,6 +576,8 @@ const LEVELS = [
   { id: 'course-summary', name: '课程总结 · 大一上', short: '总结' },
   { id: 'cet4', name: '大学英语四级', short: 'CET-4' },
   { id: 'cet6', name: '大学英语六级', short: 'CET-6' },
+  { id: 'kaoyan', name: '考研英语', short: '考研' },
+  { id: 'xl-cet4', name: '四级词汇表（690 词）', short: '四级表' },
   { id: 'tem4', name: '英语专业四级', short: 'TEM-4' },
   { id: 'tem8', name: '英语专业八级', short: 'TEM-8' },
   { id: 'ielts', name: '雅思 IELTS', short: 'IELTS' },
@@ -891,6 +907,7 @@ function getSettings() {
     badgeMode: 'number', // v3.0.0 自建词书角标：number=自动编号 01/02… legacy=「自建」 hidden=不显示
     roteSyncMode: 'ask', // v3.3.0 换词书时同步速记标记：ask=首次询问 auto=自动 off=不同步
     roteSyncAsked: [],   // v3.3.0 已询问过的词书（每本只问一次，避免反复打扰）
+    hiddenBooks: [],     // v3.3.2 合并词库时「不保留原词书」的内置词书（仅隐藏，可恢复）
   };
   return Object.assign(def, loadJSON(LS.settings, {}));
 }
@@ -1170,9 +1187,11 @@ function getBookMeta(bookId) {
 
 // ===== 词书排序与自建角标（v3.0.0）=====
 // 全部词书按用户拖拽顺序排列：bookOrder 里记录过的按记录顺序在前，没记录的按默认顺序补在后面
-function getOrderedBookIds() {
+// v3.3.2：合并词库时选了「不保留原词书」的内置词书会进 hiddenBooks，这里统一过滤
+function getOrderedBookIds(includeHidden) {
   const lists = getCustomLists();
-  const all = [...LEVELS.map(l => l.id), ...Object.keys(lists)];
+  const hidden = new Set((getSettings().hiddenBooks || []).filter(id => !lists[id]));
+  const all = [...LEVELS.map(l => l.id), ...Object.keys(lists)].filter(id => includeHidden || !hidden.has(id));
   const order = (getSettings().bookOrder || []).filter(id => all.includes(id));
   const rest = all.filter(id => !order.includes(id));
   return [...order, ...rest];
@@ -1225,6 +1244,138 @@ function lookupWord(bookId, key) {
     if (wordKey(w.w) === key) return w;
   }
   return null;
+}
+
+/* ===== 真题语料（v3.3.2）=====
+   来源：懒笔记 · 英语真题站（english-exam.lazynote.cn）的四级 / 六级 / 考研高频词
+   每条含：考频（在多少句真题里出现过）、CEFR 难度、音标、题型分布、真题例句与语境解析
+   只在「学习」卡片与「词库」里展示，速记页不读取 —— 速记要的是快，不要信息量 */
+const EXAM_BANK_NAMES = { cet4: '四级', cet6: '六级', kaoyan: '考研' };
+let _examMaxCache = null;
+
+function examCorpus() {
+  return (window.EXAM_CORPUS && window.EXAM_CORPUS.words) || {};
+}
+
+// 各考试口径下的最高考频（进度条按它归一）
+function examFreqMax() {
+  if (_examMaxCache) return _examMaxCache;
+  const max = {};
+  const words = examCorpus();
+  for (const k in words) {
+    const fb = words[k].fb || {};
+    for (const bank in fb) {
+      if (!max[bank] || fb[bank] > max[bank]) max[bank] = fb[bank];
+    }
+  }
+  _examMaxCache = max;
+  return max;
+}
+
+// 取某个词在当前词书口径下的真题档案；没有语料返回 null
+function examOf(word, bookId) {
+  const c = examCorpus()[wordKey(word)];
+  if (!c) return null;
+  const fb = c.fb || {};
+  const tb = c.tb || {};
+  // 词书有对应口径就用它；没有（四级词汇表 / 自建词书 / 合并词书）时按
+  // 当前词书 → 四级 → 六级 → 考研 的顺序退让，避免同一词在不同词书里考频跳来跳去
+  const order = [bookId, getSettings().bookId, 'cet4', 'cet6', 'kaoyan'];
+  let bank = '';
+  for (const k of order) { if (k && fb[k] != null) { bank = k; break; } }
+  if (!bank) {
+    let best = '', n = -1;
+    for (const k in fb) { if (fb[k] > n) { n = fb[k]; best = k; } }
+    bank = best;
+  }
+  const freq = fb[bank] != null ? fb[bank] : 0;
+  return {
+    bank,
+    freq,
+    total: tb[bank] != null ? tb[bank] : freq,
+    cefr: c.c || '',
+    ipa: c.i || '',
+    dist: c.d || [],
+    sents: c.x || [],
+  };
+}
+
+// 例句里把目标词高亮（站点同款琥珀标记）
+function highlightWord(en, word) {
+  const text = esc(en || '');
+  const key = String(word || '').trim();
+  if (!key) return text;
+  const safe = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('\\b(' + safe + '[a-z]{0,3})\\b', 'gi');
+  return text.replace(re, '<mark>$1</mark>');
+}
+
+function cefrClass(level) {
+  const c = String(level || '').charAt(0).toUpperCase();
+  if (c === 'A') return 'cefr-a';
+  if (c === 'B') return 'cefr-b';
+  return c ? 'cefr-c' : '';
+}
+
+// 学习卡片背面的「真题档案」
+function renderExamFile(w, withSents) {
+  const box = $('#flashExam');
+  if (!box) return;
+  const info = examOf(w.w, studyBookId);
+  if (!info || (!info.freq && !(info.sents || []).length)) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+
+  const cefr = $('#flashCefr');
+  if (info.cefr) {
+    cefr.textContent = 'CEFR ' + info.cefr;
+    cefr.className = 'exam-cefr ' + cefrClass(info.cefr);
+  } else {
+    cefr.classList.add('hidden');
+  }
+
+  const freqBox = $('#flashFreq');
+  if (info.freq) {
+    const max = examFreqMax()[info.bank] || info.freq;
+    $('#flashFreqText').innerHTML = `${esc(EXAM_BANK_NAMES[info.bank] || '')}真题 <b>${info.freq}</b> 句出现过`;
+    $('#flashFreqPct').textContent = info.total > info.freq ? `命中 ${info.total} 句` : '';
+    freqBox.classList.remove('hidden');
+    const pct = Math.max(6, Math.min(100, Math.log(info.freq + 1) / Math.log(max + 1) * 100));
+    // 直接设目标宽度：CSS 里默认 width:0，transition 自然从 0 长出来（后台标签页也不会卡成空条）
+    $('#flashFreqFill').style.width = pct + '%';
+    // 题型分布（站点同款：这个词最容易在哪种题型里遇到）
+    const distEl = $('#flashDist');
+    distEl.innerHTML = (info.dist || []).slice(0, 3).map(([name, n]) =>
+      `<span class="exam-dist__chip">${esc(name)} <b>${n}</b></span>`).join('');
+  } else {
+    freqBox.classList.add('hidden');
+  }
+
+  const sents = (withSents === false ? [] : info.sents).filter(s => s && s[0] && s[1]);
+  const box2 = $('#flashSents');
+  if (!sents.length) { box2.innerHTML = ''; return; }
+  const card = (s, i) => `
+    <div class="exam-sent">
+      <div class="exam-sent__en">${highlightWord(s[0], w.w)}</div>
+      <div class="exam-sent__cn">${esc(s[1])}</div>
+      <div class="exam-sent__meta">
+        ${s[2] ? `<span class="exam-sent__sense">${esc(s[2])}</span>` : ''}
+        ${s[3] ? `<span>${esc(s[3])}</span>` : ''}
+      </div>
+      ${s[4] && i === 0 ? `<div class="exam-sent__note">${esc(s[4])}</div>` : ''}
+    </div>`;
+  box2.innerHTML = card(sents[0], 0)
+    + (sents[1] ? `<button class="exam-sent__more" id="examMoreBtn">再看一句真题</button><div id="examSentMore" class="hidden">${card(sents[1], 1)}</div>` : '');
+  const moreBtn = $('#examMoreBtn');
+  if (moreBtn) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('#examSentMore').classList.remove('hidden');
+      moreBtn.remove();
+    });
+  }
 }
 
 // ===== 内置词库全局索引（用于导入自动匹配补全） =====
@@ -1992,6 +2143,11 @@ const TOUR_STEPS = [
     desc: '学习页包含两个子标签：「学习」是卡片模式——翻卡看释义、标记认识与否，按遗忘曲线安排复习，学一半退出也能「继续上次」；「测验」从当前词书抽词出四选一选择题，答错立即纠正，成绩计入统计。',
   },
   {
+    center: true,
+    title: '学习卡背面 · 真题档案',
+    desc: '翻开学过的词，背面除了释义和例句，还有一块「真题档案」：这个词在多少句真题里出现过（考频）、CEFR 难度，以及带出处、中文翻译和语境解析的真题例句。速记页不显示这些，速记只求快。',
+  },
+  {
     view: 'rote',
     sel: ['.rote-sticky'],
     title: '速记 · 考前快速过词',
@@ -2008,6 +2164,12 @@ const TOUR_STEPS = [
     sel: ['#dropzone'],
     title: '导入 · 自建专属词书',
     desc: '把网上的词表变成自己的词书：支持 Excel / CSV / TXT / JSON / Markdown，拖文件进来或直接粘贴即可，表头自动识别、音标缺失自动补全；上方「补录单词」可逐个追加生词，「下载 Excel 模板」里有标准格式示例。',
+  },
+  {
+    view: 'settings',
+    sel: ['#setMergeBtn'],
+    title: '合并词库 · 几本并成一本',
+    desc: '想把四级和考研的高频词合成一本冲刺背？点这里勾选几本词书，重复的词只留一份，音标、释义、例句自动取更全的那份；合并后可保留原词书，不保留也没关系——自建词书会删掉，内置词书只是收进「已隐藏」，随时能恢复。',
   },
   {
     center: true,
@@ -2193,6 +2355,9 @@ function renderWhatsNew(view) {
 }
 
 function renderDrawer() {
+  // v3.3.2：侧栏版本号跟随 APP_VERSION，不再手工改 HTML
+  const verEl = document.querySelector('.sidebar-ver');
+  if (verEl) verEl.textContent = 'v' + APP_VERSION;
   const s = getSettings();
   renderAllAvatars();
   renderUsageStats();   // v3.2.1：今日用时 / 累计使用时长
@@ -2697,11 +2862,18 @@ function showStudyCard() {
   const posMatch = String(w.m || '').match(/^([a-z]+\.)\s*/i);
   $('#flashPos').textContent = posMatch ? posMatch[1] : '';
 
-  const showEx = getSettings().showExample && (!!w.e || !!w.ec);
+  // v3.3.2：真题档案（考频 / CEFR / 真题例句）——只在学习页，速记不显示
+  const wantSents = !!getSettings().showExample;
+  const examInfo = examOf(w.w, studyBookId);
+  const hasExamSent = wantSents && !!examInfo && (examInfo.sents || []).length > 0;
+  renderExamFile(w, wantSents);
+
+  // 有真题例句时不再重复显示普通例句（真题档案里已经带了出处与语境）
+  const showEx = wantSents && (!!w.e || !!w.ec) && !hasExamSent;
   $('#flashExample').classList.toggle('hidden', !showEx || !w.e);
   $('#flashExampleCn').classList.toggle('hidden', !showEx || !w.ec);
-  $('#flashExample').textContent = w.e || '';
-  $('#flashExampleCn').textContent = w.ec || '';
+  $('#flashExample').textContent = showEx ? (w.e || '') : '';
+  $('#flashExampleCn').textContent = showEx ? (w.ec || '') : '';
 
   // 重置卡片（翻回正面）
   $('#gradeButtons').classList.add('hidden');
@@ -4078,15 +4250,26 @@ function renderLibraryTable() {
   $('#libCount').textContent = `共 ${filtered.length} 个单词`;
 
   const body = $('#libTableBody');
+  const freqMax = examFreqMax();
   body.innerHTML = pageWords.map(w => {
     const st = prog[wordKey(w.w)];
     let statusHtml = '<span class="tag st-new">未学习</span>';
     if (st && st.s === 2) statusHtml = '<span class="tag st-mastered">已掌握</span>';
     else if (st) statusHtml = '<span class="tag st-learning">学习中</span>';
+    // v3.3.2：考频列（真题语料里有该词才有数据）
+    const ex = examOf(w.w, bookId);
+    let freqHtml = '<span class="w-freq__empty">—</span>';
+    if (ex && ex.freq) {
+      const cls = ex.freq >= 100 ? 'hot' : ex.freq >= 40 ? 'warm' : '';
+      const pct = Math.max(4, Math.min(100, Math.log(ex.freq + 1) / Math.log((freqMax[ex.bank] || 1) + 1) * 100));
+      freqHtml = `<span class="w-freq__n ${cls}" title="${esc(EXAM_BANK_NAMES[ex.bank] || '')}真题中出现 ${ex.freq} 句">${ex.freq} 句</span>
+        <span class="w-freq__bar"><i style="width:${pct}%"></i></span>`;
+    }
     return `<tr>
-      <td class="w-word">${esc(w.w)}</td>
+      <td class="w-word">${esc(w.w)}${ex && ex.freq ? `<span class="w-freq-mini">${ex.freq}</span>` : ''}</td>
       <td class="w-phon">${w.p ? '/' + esc(w.p) + '/' : ''}</td>
       <td class="w-mean">${esc(w.m)}</td>
+      <td class="w-freq">${freqHtml}</td>
       <td><span class="tag ${w.tier != null ? 'tier' + w.tier : 'tier0'}" title="${w.tier != null ? (w.freq != null ? '近5年真题出现 ' + w.freq + ' 次' : '考试频率未知') : '来自课程词表'}">${w.tier != null ? TIER_NAMES[w.tier] : '课程'}</span></td>
       <td>${statusHtml}</td>
     </tr>`;
@@ -4105,6 +4288,179 @@ function renderPagination(totalPages) {
   }
   html += `<button class="page-btn" data-page="${libPage + 1}" ${libPage >= totalPages ? 'disabled' : ''}>›</button>`;
   box.innerHTML = html;
+}
+
+// ===== 合并词库（v3.3.2）=====
+// 把几本词书按词去重后并成一本新词书；可选择保留 / 不保留原词书
+// 不保留时：自建词书直接删除，内置词书只从列表隐藏（数据是内置的，删不掉也不该删）
+let mergePicked = new Set();
+let mergeNameSuggested = '';   // 上次自动填的名字：用户没改过就继续跟着勾选变
+
+function suggestMergeName() {
+  const picked = [...mergePicked];
+  if (picked.length) {
+    const names = picked.map(id => (getBookMeta(id) || {}).short || (getBookMeta(id) || {}).name || '')
+      .filter(Boolean).slice(0, 2);
+    if (names.length) return names.join(' + ').slice(0, 24);
+  }
+  return '合并词书 ' + todayKey().slice(5);
+}
+
+function openMergeSheet() {
+  mergePicked = new Set();
+  mergeNameSuggested = '';
+  $('#mergeName').value = '';
+  $('#mergeKeepOrigin').checked = true;
+  renderMergeList();
+  $('#mergeMask').classList.add('open');
+}
+
+function closeMergeSheet() {
+  $('#mergeMask').classList.remove('open');
+}
+
+function renderMergeList() {
+  const list = $('#mergeList');
+  if (!list) return;
+  const ids = getOrderedBookIds();
+  list.innerHTML = ids.map(id => {
+    const meta = getBookMeta(id);
+    if (!meta) return '';
+    const on = mergePicked.has(id);
+    return `<label class="merge-item ${on ? 'on' : ''}" data-id="${esc(id)}">
+      <input type="checkbox" ${on ? 'checked' : ''}>
+      <span class="merge-item__name">${esc(meta.name)}<small>${meta.custom ? '自建词书' : '内置词书'}${meta.short ? ' · ' + esc(meta.short) : ''}</small></span>
+      <span class="merge-item__count">${meta.count} 词</span>
+    </label>`;
+  }).join('');
+  updateMergeSummary();
+}
+
+function updateMergeSummary() {
+  const box = $('#mergeSummary');
+  if (!box) return;
+  const ids = [...mergePicked];
+  if (ids.length < 2) {
+    box.innerHTML = ids.length === 1
+      ? '再选一本词书就能合并。'
+      : '选两本以上的词书开始合并；重复的词只保留一份，音标、释义、例句取更全的那份。';
+    return;
+  }
+  const seen = new Set();
+  let total = 0, dup = 0;
+  for (const id of ids) {
+    for (const w of getWords(id)) {
+      total++;
+      const k = wordKey(w.w);
+      if (seen.has(k)) dup++;
+      else seen.add(k);
+    }
+  }
+  box.innerHTML = `已选 <b>${ids.length}</b> 本，合计 <b>${total}</b> 词，去重后 <b>${seen.size}</b> 词`
+    + (dup ? `（跳过重复 <b>${dup}</b> 个）` : '');
+}
+
+// 合并两批词：同词只留一份，空字段互补
+function mergeWordList(target, words) {
+  const index = new Map();
+  for (const w of target) index.set(wordKey(w.w), w);
+  for (const w of words) {
+    const k = wordKey(w.w);
+    if (!k) continue;
+    const cur = index.get(k);
+    if (!cur) {
+      index.set(k, Object.assign({}, w));
+      continue;
+    }
+    if (!cur.p && w.p) cur.p = w.p;
+    if ((!cur.m || cur.m.length < 2) && w.m) cur.m = w.m;
+    if (!cur.e && w.e) { cur.e = w.e; cur.ec = w.ec || ''; }
+    if (!cur.ec && w.ec) cur.ec = w.ec;
+    if (w.tier != null && (cur.tier == null || w.tier < cur.tier)) cur.tier = w.tier;
+    if (w.freq != null && (cur.freq == null || w.freq > cur.freq)) cur.freq = w.freq;
+  }
+  return [...index.values()];
+}
+
+function doMerge() {
+  const ids = [...mergePicked];
+  if (ids.length < 2) { toast('至少选择两本词书'); return; }
+  const keepOrigin = $('#mergeKeepOrigin').checked;
+  const name = ($('#mergeName').value || '').trim().slice(0, 24) || suggestMergeName();
+
+  let words = [];
+  for (const id of ids) words = mergeWordList(words, getWords(id));
+  words.forEach((w, i) => { w.r = i + 1; });
+
+  const lists = getCustomLists();
+  const id = 'custom:mg-' + Date.now().toString(36);
+  lists[id] = { id, name, createdAt: todayKey(), words };
+
+  const s = getSettings();
+  if (!keepOrigin) {
+    const hidden = new Set(s.hiddenBooks || []);
+    for (const src of ids) {
+      if (lists[src]) delete lists[src];
+      else hidden.add(src);
+    }
+    s.hiddenBooks = [...hidden];
+    // 被隐藏的词书若正是当前词书，切到新词书
+    if (s.hiddenBooks.includes(s.bookId)) s.bookId = id;
+  }
+  s.bookOrder = (s.bookOrder || []).filter(x => x !== id);
+  saveSettings(s);
+  saveCustomLists(lists);
+
+  closeMergeSheet();
+  refreshBookSelect();
+  renderCustomLists();
+  renderHiddenBooks();
+  renderHome();
+  renderDrawer();
+  updateMiniProgress();
+  toast(`已合并 ${ids.length} 本词书 → 「${name}」，共 ${words.length} 词`);
+
+  if (!keepOrigin) {
+    const gone = ids.filter(x => !lists[x] && x !== id).length;
+    if (gone) toast(`原词书已移除 ${gone} 本（内置词书可在设置里恢复）`);
+  }
+
+  setTimeout(() => {
+    if (getSettings().bookId !== id && appConfirm(`合并完成：共 ${words.length} 词。\n\n现在切换到「${name}」开始学习吗？`, { okText: '切换' })) {
+      setBook(id);
+    }
+  }, 120);
+}
+
+// 已隐藏的内置词书（合并时选了「不保留」）
+function renderHiddenBooks() {
+  const box = $('#setHiddenLists');
+  const wrap = $('#setHiddenBox');
+  if (!box || !wrap) return;
+  const lists = getCustomLists();
+  const hidden = (getSettings().hiddenBooks || []).filter(id => !lists[id]);
+  wrap.classList.toggle('hidden', hidden.length === 0);
+  box.innerHTML = hidden.map(id => {
+    const meta = getBookMeta(id);
+    if (!meta) return '';
+    return `<div class="custom-list-item" data-id="${esc(id)}">
+      <div class="cl-main">
+        <div class="cl-name">${esc(meta.name)}</div>
+        <div class="cl-count">${meta.count} 词 · 已从列表隐藏</div>
+      </div>
+      <div class="cl-actions"><button class="cl-action" data-act="restore">恢复</button></div>
+    </div>`;
+  }).join('');
+}
+
+function restoreHiddenBook(id) {
+  const s = getSettings();
+  s.hiddenBooks = (s.hiddenBooks || []).filter(x => x !== id);
+  saveSettings(s);
+  refreshBookSelect();
+  renderHiddenBooks();
+  const meta = getBookMeta(id);
+  toast(`已恢复「${meta ? meta.name : id}」`);
 }
 
 // ===== 导入 =====
@@ -4321,6 +4677,7 @@ function renderCustomLists() {
   // 词书增删改名后，导出范围 / 管理词表的下拉同步刷新
   populateExportBookSelect();
   populateManageBookSelect();
+  renderHiddenBooks();   // v3.3.2 合并词库留下的隐藏词书
 }
 
 // ---- 导入状态复位 ----
@@ -6645,6 +7002,7 @@ function bindEvents() {
     const item = act.closest('.custom-list-item');
     if (!item) return;
     const id = item.dataset.id;
+    if (act.dataset.act === 'restore') { restoreHiddenBook(id); return; }   // v3.3.2 恢复隐藏的内置词书
     const lists = getCustomLists();
     if (!lists[id]) return;
     if (act.dataset.act === 'use') {
@@ -6762,6 +7120,24 @@ function bindEvents() {
     if (e.target === $('#roteSyncMask')) closeRoteSyncPrompt();
   });
   $('#setImportBtn').addEventListener('click', () => { importFrom = 'settings'; switchView('import'); });
+  // v3.3.2 合并词库
+  $('#setMergeBtn').addEventListener('click', openMergeSheet);
+  $('#mergeCancel').addEventListener('click', closeMergeSheet);
+  $('#mergeOk').addEventListener('click', doMerge);
+  $('#mergeMask').addEventListener('click', (e) => { if (e.target === $('#mergeMask')) closeMergeSheet(); });
+  $('#mergeList').addEventListener('change', (e) => {
+    const item = e.target.closest('.merge-item');
+    if (!item) return;
+    const id = item.dataset.id;
+    if (e.target.checked) mergePicked.add(id); else mergePicked.delete(id);
+    item.classList.toggle('on', e.target.checked);
+    const field = $('#mergeName');
+    if (!field.value.trim() || field.value === mergeNameSuggested) {
+      field.value = mergePicked.size ? suggestMergeName() : '';
+      mergeNameSuggested = field.value;
+    }
+    updateMergeSummary();
+  });
   $('#setStatsBtn').addEventListener('click', () => switchView('stats'));
   $('#setExportBtn').addEventListener('click', exportProgress);
   $('#setImportProgressBtn').addEventListener('click', () => $('#setImportProgressInput').click());
