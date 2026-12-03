@@ -32,6 +32,17 @@ cp "$SRC"/tools/*.py "$SRC"/tools/*.sh "$DEST/tools/" 2>/dev/null || true
 mkdir -p "$DEST/data/source"
 cp "$SRC"/data/source/*.xlsx "$DEST/data/source/" 2>/dev/null || true
 
+# Capacitor 壳工程：android/ 与配置文件一起同步（排除构建产物与本地签名配置）
+if [ -d "$SRC/android" ]; then
+  tar -C "$SRC" -cf - \
+    --exclude=node_modules --exclude=.gradle --exclude=build \
+    --exclude='app/build' --exclude='app/src/main/assets/public' \
+    --exclude=keystore.properties --exclude=local.properties \
+    android package.json capacitor.config.json 2>/dev/null \
+    | tar -C "$DEST" -xf -
+  echo "→ 已同步 android/ 与 package.json"
+fi
+
 # 版本历史表：随 CHANGELOG 自动更新（没装 python 就跳过）
 if command -v python >/dev/null 2>&1; then
   python "$DEST/tools/gen-versions.py" "$SRC/app.js" "$DEST/VERSIONS.md" || true

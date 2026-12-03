@@ -20,7 +20,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_JS = os.environ.get('APP_JS', r'D:/User Tools/背单词工坊/app.js')
+APP_JS = os.environ.get('APP_JS', os.path.join(os.path.dirname(HERE), 'app.js'))
 
 
 def load_changelog(app_js=APP_JS):
@@ -99,7 +99,13 @@ def main():
             print('=' * 60)
             print(body_for(v, changelog))
         return 0
-    print(body_for(args[0], changelog))
+    body = body_for(args[0], changelog)
+    # 需要临时加一段说明时：RELEASE_NOTE="..." python tools/gen-release-body.py 3.3.2
+    note = os.environ.get('RELEASE_NOTE', '').strip()
+    if note:
+        lines = body.split('\n')
+        body = lines[0] + '\n\n' + note + '\n' + '\n'.join(lines[1:])
+    print(body)
     return 0
 
 

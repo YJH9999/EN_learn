@@ -1,0 +1,20 @@
+{
+  "name": "token-app",
+  "version": "3.3.2",
+  "private": true,
+  "description": "Token 背单词工坊 · Capacitor 壳工程（网页版是仓库根目录的那份）",
+  "scripts": {
+    "sync": "node tools/prepare-web.mjs && cap sync android",
+    "apk": "npm run sync && cd android && gradlew.bat assembleRelease"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  }
+}

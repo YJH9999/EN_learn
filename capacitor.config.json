@@ -1,0 +1,11 @@
+{
+  "appId": "com.cheri.token",
+  "appName": "Token",
+  "webDir": "build/web",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
