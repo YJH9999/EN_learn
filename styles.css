@@ -3525,14 +3525,15 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 }
 .upd-notes a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
-/* ---- ① 提示气泡：默认不显示，点一下才出来 ----
+/* ---- 圈形「!」提示气泡：默认不显示，点一下才出来 ----
  * 用途：把「必要但不必常驻」的解释收起来（按钮为什么这么设计、数值口径等），
- * 让界面只剩动作本身。用法：<span class="tip" data-tip="说明">①</span> */
+ * 让界面只剩动作本身。用法：<span class="tip" data-tip="说明">!</span> */
 .tip {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 1px solid var(--line-strong); color: var(--ink-muted);
-  font-size: 10.5px; font-weight: 700; line-height: 1;
+  width: 16px; height: 16px; border-radius: 50%;   /* 圆圈里一个感叹号 */
+  border: 1.2px solid var(--line-strong); color: var(--ink-muted);
+  font-size: 11px; font-weight: 800; line-height: 1;
+  font-family: var(--sans);
   cursor: pointer; user-select: none; flex-shrink: 0;
   vertical-align: 1px;
 }
