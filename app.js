@@ -4404,9 +4404,9 @@ function doMerge() {
       else hidden.add(src);
     }
     s.hiddenBooks = [...hidden];
-    // 被隐藏的词书若正是当前词书，切到新词书
-    if (s.hiddenBooks.includes(s.bookId)) s.bookId = id;
   }
+  // 不保留原词书、且当前用的就是被合并掉的那本 → 直接切到新的合并词书
+  if (!keepOrigin && ids.includes(s.bookId)) s.bookId = id;
   s.bookOrder = (s.bookOrder || []).filter(x => x !== id);
   saveSettings(s);
   saveCustomLists(lists);
