@@ -3655,79 +3655,6 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 .exam-go { font-size: 12.5px; color: var(--accent); flex-shrink: 0; }
 
 /* =========================================================================
- * v3.4.1 · 视觉焕新（beUI 手感 + transitions.dev 动效 token）
- * 原则：底子仍是 iOS 分组纸面，但强调色给渐变、按钮给弹簧按压、
- * 卡片给更柔和的圆角与层次阴影 —— 肉眼可见的焕新，不破坏既有骨架。
- * ========================================================================= */
-:root {
-  /* 强调色升级：雾蓝加深一档 + 主按钮渐变 */
-  --accent: #557a9e;
-  --accent-deep: #42658a;
-  --accent-grad: linear-gradient(135deg, #6388ac 0%, #42658a 100%);
-  --accent-glow: 0 2px 6px rgba(66, 101, 138, .28), 0 10px 26px -10px rgba(66, 101, 138, .5);
-  --tier1: #c26a60;
-  --tier2: #bd8544;
-  --tier3: #557a9e;
-  --spring: cubic-bezier(.34, 1.56, .64, 1);   /* 按压回弹 */
-}
-:root[data-theme="dark"] {
-  --accent: #92b2d2;
-  --accent-deep: #aac6e0;
-  --accent-grad: linear-gradient(135deg, #5d7fa1 0%, #476b8f 100%);
-  --accent-glow: 0 2px 6px rgba(0, 0, 0, .35), 0 10px 26px -12px rgba(146, 178, 210, .35);
-}
-
-/* ---- 主按钮：渐变面 + 光晕投影 + 弹簧按压 ---- */
-.btn-primary {
-  background: var(--accent-grad);
-  border-color: transparent;
-  box-shadow: var(--accent-glow);
-}
-.btn-primary:hover { background: var(--accent-grad); filter: brightness(1.06); }
-.btn-primary:active { transform: scale(.965); box-shadow: 0 1px 3px rgba(66, 101, 138, .3); }
-
-/* ---- 卡片：圆角统一 16px，层次阴影，悬停轻微上浮（桌面） ---- */
-.panel, .stat-card, .rote-sticky, .course-book, .study-card .flashcard-inner {
-  border-radius: var(--r-lg, 16px);
-  box-shadow: var(--shadow-card);
-}
-@media (hover: hover) and (min-width: 721px) {
-  .course-book, .course-unit { transition: transform .25s var(--ease-smooth), box-shadow .25s var(--ease-smooth); }
-  .course-book:hover, .course-unit:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
-}
-
-/* ---- 分段控件 / 筛选芯片：弹簧按压 + 选中态渐变描边 ---- */
-.study-subtab:active, .tier-chip:active, .book-chip:active { transform: scale(.95); }
-.study-subtab { transition: background .22s var(--ease-smooth), color .22s var(--ease-smooth), box-shadow .22s var(--ease-smooth), transform .18s var(--spring); }
-.study-subtab.active {
-  background: var(--paper-raised);
-  box-shadow: 0 1px 2px rgba(17, 20, 24, .1), 0 0 0 1px rgba(85, 122, 158, .22);
-}
-.tier-chip.active {
-  background: var(--accent-soft); color: var(--accent-deep);
-  box-shadow: inset 0 0 0 1px rgba(85, 122, 158, .35);
-}
-
-/* ---- 进度条：渐变填充（速记/课程进度保持绿色语义，不改） ---- */
-.study-progress-fill, .today-mini-fill, .drawer-today-fill {
-  background: var(--accent-grad);
-}
-
-/* ---- 评级三档：彩色渐变底 + 弹簧 ---- */
-.grade-btn { transition: transform .18s var(--spring), box-shadow .18s var(--ease-smooth), filter .18s var(--ease-smooth); }
-.grade-btn:active { transform: scale(.94); }
-.grade-again { background: linear-gradient(150deg, #eef3f7, #e3ebf3); color: var(--accent-deep); }
-.grade-hard  { background: linear-gradient(150deg, #f8f1e3, #f2e7d2); color: #8a6425; }
-.grade-good  { background: linear-gradient(150deg, #e9f4ed, #ddeee4); color: #3e7d5c; }
-:root[data-theme="dark"] .grade-again { background: linear-gradient(150deg, #2a3846, #22303d); color: var(--accent); }
-:root[data-theme="dark"] .grade-hard  { background: linear-gradient(150deg, #3a3122, #312a1c); color: var(--warn); }
-:root[data-theme="dark"] .grade-good  { background: linear-gradient(150deg, #243528, #1e2d22); color: var(--good); }
-
-/* ---- 首页统计卡：数字描边与层次阴影统一 ---- */
-.stat-card { transition: transform .22s var(--ease-smooth); }
-.stat-card:hover { transform: translateY(-1px); }
-
-/* =========================================================================
  * v3.4.1 · 课程单元页吸顶头：返回按钮不再随正文滚走，顶端不再空洞
  * （单元页没有 page-head，v3.3.0 起工具栏贴在 --ph-bar 下面，
  *   正文一滚，返回按钮也走了，工具栏上方露出一条 38px 的空带）
@@ -3764,3 +3691,410 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   .study-card .flashcard-inner { min-height: 0; }
   .flashcard-inner { min-height: 0; }
 }
+
+/* =========================================================================
+ * v3.4.2 · Editorial Design（编辑式排版）
+ * 规则：禁用侧边强调色卡片 / 圆角矩形容器堆叠 / 重复网格卡片 / 悬浮阴影；
+ * 去掉无意义渐变、发光、玻璃拟态、装饰性几何、胶囊标签；
+ * 只用一套主色（墨）+ 一套强调色（雾蓝）+ 中性色。
+ * 信息层级靠留白、对齐、字号对比与细分割线建立。
+ * ========================================================================= */
+
+/* ---- 1. 色彩与阴影收口 ------------------------------------------------ */
+:root {
+  --accent: #42658a;              /* 唯一强调色：雾蓝（加深一档保证对比） */
+  --accent-soft: transparent;     /* 强调色软底全部退场 */
+  --exam-accent: #42658a;         /* 真题档案不再另立琥珀色 */
+  --exam-accent-soft: transparent;
+  --exam-paper: transparent;      /* 真题档案改为开放式排版 */
+  --exam-mark: transparent;
+  --shadow-xs: none; --shadow-sm: none; --shadow-md: none;
+  --shadow-card: none; --shadow-float: none;
+  --tab-pill-grad: none;
+  --tab-pill-shadow: none;
+}
+:root[data-theme="dark"] {
+  --accent: #8fb0d0;
+  --exam-accent: #8fb0d0;
+  --exam-accent-soft: transparent;
+  --exam-paper: transparent;
+  --exam-mark: transparent;
+}
+
+/* ---- 2. 容器全部拆盒：无底色、无圆角、无阴影，用细线分区 ------------ */
+.panel, .set-card, .stat-card, .exam-card, .course-book, .course-unit,
+.task-chip, .study-goal-row, .rote-sticky, .rote-list, .supp-hit, .supp-manual,
+.mg-list, .merge-item, .merge-summary, .example-card, .dropzone, .author-note,
+.quiz-setup, .study-plan, .flash-face, .book-panel, .wn-card, .cp-card, .dlg-card,
+.vt-card, .upd-card, .guide-card, .onboard-card, .cropper-card, .sync-choice-card {
+  box-shadow: none;
+}
+.panel {
+  background: transparent;
+  border: 0; border-radius: 0;
+  border-top: 1px solid var(--line-strong);
+  padding-left: 0; padding-right: 0;
+  margin-bottom: 30px;
+}
+/* 页面最顶上的 panel 不再重复画线（大标题下已有节奏） */
+.view > .panel:first-of-type, .home-columns .panel { border-top: 0; }
+.panel-head h2::before { content: none; }        /* § 章节号退场，靠字重分级 */
+.panel-badge {
+  background: none; border-radius: 0; padding: 0;
+  color: var(--ink-muted); font-weight: 500; font-size: 12px;
+}
+.exam-card {
+  background: transparent; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0 16px; margin: 0 0 22px;
+}
+.exam-card.ghost { border-bottom: 1px dashed var(--line-strong); }
+.exam-days { color: var(--ink); }
+.set-card {
+  background: transparent; border: 0; border-radius: 0;
+  padding-left: 0; padding-right: 0;
+}
+.set-row { border-bottom: 1px solid var(--line); }
+.set-group-title { letter-spacing: 2px; }
+
+/* 统计：开放排版——去卡片、去彩脊，大数字 + 小标签，细线分列 */
+.stat-grid {
+  gap: 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 30px;
+}
+.stat-card {
+  background: transparent; border: 0; border-radius: 0;
+  padding: 18px 18px 14px 0;
+}
+.stat-card + .stat-card { border-left: 1px solid var(--line); padding-left: 18px; }
+.stat-card::before { content: none; }
+.stat-card:hover { transform: none; }
+.stat-num, .stat-num.accent-green, .stat-num.accent-orange,
+.stat-num.accent-blue, .stat-num.accent-plum, .stat-num.accent-red {
+  color: var(--ink);
+}
+.stat-label { color: var(--ink-muted); letter-spacing: 2px; }
+@media (max-width: 820px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 0; }
+  .stat-card:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stat-card:nth-child(even) { border-left: 1px solid var(--line); padding-left: 16px; }
+  .stat-card:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .stat-card { padding-top: 14px; padding-bottom: 12px; }
+}
+
+/* 今日任务拆解：无框三列，细线分列，数字回归墨色 */
+.task-breakdown { gap: 0; margin-bottom: 24px; }
+.task-chip {
+  background: transparent; border: 0; border-radius: 0;
+  border-left: 1px solid var(--line);
+  padding: 2px 0 2px 16px; text-align: left;
+}
+.task-chip:first-child { border-left: 0; padding-left: 0; }
+.task-chip.new, .task-chip.review { border-top: 0; }
+.task-chip .num, .task-chip.new .num, .task-chip.review .num { color: var(--ink); }
+
+/* ---- 3. 按钮：墨色实心为主，细线描边为次，去压印与弹簧 -------------- */
+.btn { border-radius: 2px; }
+.btn-primary, .btn-primary:hover {
+  background: var(--ink); color: var(--paper-raised);
+  box-shadow: none; filter: none;
+}
+.btn-primary:hover { opacity: .88; }
+.btn-primary:active { transform: translateY(1px); }
+.btn-outline {
+  background: transparent; color: var(--ink-sub);
+  border: 1px solid var(--line-strong); border-radius: 2px;
+}
+.btn-outline:hover { background: transparent; color: var(--ink); border-color: var(--ink-sub); }
+.rote-actions .btn.active {
+  background: transparent; color: var(--accent);
+  border-color: var(--accent); font-weight: 600;
+}
+.grade-btn, .grade-btn:hover {
+  background: transparent; border: 0; border-radius: 0;
+  border-left: 1px solid var(--line);
+  box-shadow: none; filter: none; transform: none;
+}
+.grade-buttons { gap: 0; margin-top: 16px; border-top: 1px solid var(--line-strong); }
+.grade-btn:first-child { border-left: 0; }
+.grade-btn { padding: 13px 6px; font-weight: 500; color: var(--ink-sub); }
+.grade-btn:hover { transform: none; background: var(--hover-tint); }
+.grade-again { color: var(--ink-muted); }
+.grade-hard  { color: var(--ink); }
+.grade-good  { color: var(--accent); font-weight: 650; }
+:root[data-theme="dark"] .grade-again { color: var(--ink-muted); }
+:root[data-theme="dark"] .grade-hard  { color: var(--ink); }
+:root[data-theme="dark"] .grade-good  { color: var(--accent); }
+.grade-btn:active { transform: none; }
+.grade-key { background: none; padding: 0; border-radius: 0; }
+
+/* ---- 4. 胶囊/芯片全部改排版：纯文字 + 下划线或细线 ------------------ */
+.tier-chip {
+  background: transparent; border: 0; border-radius: 0;
+  padding: 3px 1px; color: var(--ink-muted); font-weight: 500;
+}
+.tier-chip.active {
+  background: none; color: var(--accent);
+  box-shadow: inset 0 -1.5px 0 var(--accent);
+}
+.study-subtabs {
+  background: transparent; border-radius: 0; padding: 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.study-subtab { border-radius: 0; padding: 8px 18px 8px 0; margin-right: 4px; }
+.study-subtab.active {
+  background: none; color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+:root[data-theme="dark"] .study-subtab.active { background: none; }
+.course-tab {
+  border-radius: 0; border: 0; background: none;
+  border-bottom: 1.5px solid transparent;
+  padding: 6px 2px; color: var(--ink-muted);
+}
+.course-tab.active {
+  background: none; color: var(--accent); font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+.exam-dist { gap: 0; }
+.exam-dist__chip {
+  background: none; border: 0; border-radius: 0; padding: 0;
+  color: var(--ink-muted);
+}
+.exam-dist__chip + .exam-dist__chip::before { content: '·'; margin: 0 7px; color: var(--line-strong); }
+.exam-dist__chip b { color: var(--ink); }
+.exam-cefr {
+  background: none; border-radius: 0; padding: 0;
+  color: var(--accent); letter-spacing: 1.5px; font-weight: 600;
+}
+.exam-cefr.cefr-a, .exam-cefr.cefr-b, .exam-cefr.cefr-c { color: var(--accent); background: none; }
+.exam-sent__sense { background: none; padding: 0; color: var(--accent); font-weight: 600; }
+.exam-sent__meta { gap: 0; }
+.exam-sent__meta > span + span::before { content: '·'; margin: 0 6px; color: var(--line-strong); }
+.exam-freq__track { height: 2px; border-radius: 0; background: var(--line); }
+.exam-freq__fill { background: var(--exam-accent); border-radius: 0; }
+.exam-file {
+  background: transparent; border: 0; border-radius: 0;
+  border-top: 1px solid var(--line-strong);
+  padding: 12px 0 0;
+}
+.exam-sent__en mark {
+  background: none; color: var(--accent); font-weight: 600;
+  border-radius: 0; padding: 0;
+  box-shadow: inset 0 -1px 0 var(--exam-accent);
+}
+.exam-sent { border-top: 0; }
+.exam-sent + .exam-sent { border-top: 1px solid var(--exam-line); padding-top: 10px; }
+.drawer-sub {
+  background: none; border-radius: 0; padding: 0;
+  color: var(--ink-muted); font-weight: 500;
+}
+.wn-badge { background: none; color: var(--accent); padding: 0; border-radius: 0; letter-spacing: 3px; }
+.upd-badge { background: none; color: var(--accent); padding: 0; border-radius: 0; letter-spacing: 2px; }
+
+/* 词书 chips：网格卡 → 列表行 + 当前项左标记 */
+.book-switcher { display: flex; flex-direction: column; gap: 0; }
+.book-chip {
+  border-radius: 0; padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.book-chip-short {
+  background: none; border-radius: 0; color: var(--ink-muted);
+  width: auto; min-width: 22px;
+}
+.book-chip.active { background: none; box-shadow: inset 2px 0 0 var(--accent); padding-left: 10px; }
+.book-chip.active .book-chip-short { background: none; color: var(--accent); }
+.book-chip.active .book-chip-name { color: var(--accent); }
+
+/* ---- 5. 速记/课程列表：去盒子，行只留细线 --------------------------- */
+.rote-list {
+  background: transparent; border: 0; border-radius: 0;
+  border-top: 1px solid var(--line-strong);
+  box-shadow: none;
+}
+.rote-item { background: transparent; padding-left: 2px; padding-right: 2px; }
+.rote-item.done, .rote-item.half, .rote-item.seen { background: transparent; }
+.rote-check { border-radius: 0; background: transparent; }
+.rote-item.done .rote-check { background: none; border-color: var(--accent); color: var(--accent); }
+.rote-item.half .rote-check { background: none; border-color: var(--ink-sub); color: var(--ink); }
+.rote-item.seen .rote-check { background: none; border-color: var(--line-strong); color: var(--ink-muted); }
+.rote-item.half .rote-index { color: var(--ink); }
+.rote-item.seen .rote-index { color: var(--ink-muted); }
+.rote-en.masked:hover, .rote-cn.masked:hover, .rote-phon.masked:hover {
+  background: none; color: var(--accent);
+}
+.rote-note.masked { background: none; border-radius: 0; padding: 0; color: var(--ink-muted); }
+.rote-note.masked:hover { background: none; color: var(--accent); }
+.rote-legend b { font-weight: 500; }
+.rote-legend .lg-done { color: var(--accent); }
+.rote-legend .lg-half { color: var(--ink-sub); }
+.rote-legend .lg-seen { color: var(--ink-muted); }
+.rote-sticky {
+  background: var(--paper); border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: none; padding: 10px 0 8px;
+}
+.rote-progress-nums span:first-child { color: var(--accent); }
+.rote-progress-fill { background: var(--accent); }
+.rote-progress-bar, .study-progress-bar { height: 2px; border-radius: 0; }
+.rote-progress-fill, .study-progress-fill, .today-mini-fill, .drawer-today-fill,
+.course-unit-fill, .tier-bar-fill, .sb-fill, .w-freq__bar i, .upd-bar-in {
+  background: var(--accent); border-radius: 0;
+}
+.rote-progress-bar, .study-progress-bar, .today-mini-bar, .drawer-today-bar,
+.course-unit-bar, .sb-bar { border-radius: 0; }
+
+/* 课程：教材卡与单元列表 → 编辑式条目 */
+.course-book {
+  background: transparent; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line-strong);
+  padding-left: 0; padding-right: 0;
+}
+.course-book-cover { background: none; border-radius: 0; color: var(--ink-muted); }
+.course-book-nums { color: var(--ink); }
+.course-units { gap: 0; }
+.course-unit {
+  background: transparent; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding-left: 0; padding-right: 0;
+}
+.course-unit:hover { box-shadow: none; transform: none; border-color: var(--line-strong); }
+.course-unit:active { transform: none; }
+.course-unit-no {
+  border: 0; border-radius: 0; background: none;
+  width: auto; min-width: 34px; text-align: left;
+  font-size: 21px; color: var(--ink-muted); font-variant-numeric: tabular-nums;
+}
+.course-unit-mastered { color: var(--accent); }
+
+/* ---- 6. 吸顶/悬浮：玻璃拟态退场，实底 + 细线 ------------------------ */
+#courseStudy .view-back {
+  background: var(--paper);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 1px solid var(--line);
+}
+#view-course #courseSticky { top: calc(var(--safe-top, 0px) + 38px); z-index: 34; }
+@media (max-width: 820px) {
+  .mobile-nav {
+    left: 0; right: 0; bottom: 0; transform: none; width: auto;
+    border-radius: 0; border: 0; border-top: 1px solid var(--line-strong);
+    background: var(--paper); box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    padding-bottom: calc(6px + var(--safe-bottom, 0px));
+  }
+  .mobile-nav::before { background: none; box-shadow: none; }
+  .mobile-nav .nav-item.active, .mobile-nav .nav-item.active .nav-text { color: var(--accent); }
+  .toast, .ftoast { bottom: calc(96px + var(--safe-bottom, 0px)); }
+}
+
+/* ---- 7. 翻卡：去阴影，hairline 边框；修背面顶部裁切 ----------------- */
+.flash-face {
+  border-radius: 0; box-shadow: none;
+  border: 1px solid var(--line-strong);
+}
+.flashcard-inner { height: min(58vh, 520px); }
+.flash-back { scrollbar-width: none; }
+.flash-back::-webkit-scrollbar { display: none; }
+/* 居中溢出裁切修复：flex 居中会在内容超高时把顶部顶出滚动原点且无法滚回，
+   改为 margin:auto —— 内容矮时垂直居中，高时回到顶端完整可滚 */
+.flash-back-inner {
+  justify-content: flex-start;
+  margin: auto 0;
+}
+
+/* ---- 8. 词典双线框、印章、启动 logo：保留功能，去多余投影 ----------- */
+.boot-logo { box-shadow: none; border-radius: 0; }
+.done-stamp { border-radius: 0; }
+
+/* ---- 9. 层级色标：单色系明度阶梯（高频深 → 了解浅） ----------------- */
+.tier-dot { border-radius: 0; }
+.tier-dot.t1 { background: var(--ink); }
+.tier-dot.t2 { background: var(--ink); opacity: .55; }
+.tier-dot.t3 { background: var(--ink); opacity: .28; }
+.tier-row .tier-bar { border-radius: 0; height: 6px; }
+.tier-row .tier-bar-fill { border-radius: 0; }
+.tier-row .tier-bar-fill { background: var(--ink); }
+.book-overview .tier-row:nth-child(1) .tier-bar-fill { opacity: 1; }
+.book-overview .tier-row:nth-child(2) .tier-bar-fill { opacity: .55; }
+.book-overview .tier-row:nth-child(3) .tier-bar-fill { opacity: .28; }
+.w-freq__n.hot { color: var(--ink); font-weight: 700; }
+.w-freq__n.warm { color: var(--ink-sub); font-weight: 600; }
+.tier-chip[data-tier="1"].active { color: var(--accent); }
+:root[data-theme="dark"] .tier-dot.t1, :root[data-theme="dark"] .tier-row .tier-bar-fill { background: var(--paper-raised); }
+
+/* ---- 10. 考频层级标签（词库表）文字化 -------------------------------- */
+.tag { border-radius: 0; }
+.tag.tier0 { background: none; color: var(--ink-muted); }
+
+/* ---- 11. 词库层级 chip 图例与 tip 位置微调 --------------------------- */
+.tier-filters { gap: 14px; align-items: baseline; }
+
+/* ---- 12. 弹层卡片：直角 + 细线，去圆角大面板 ------------------------- */
+.wn-card, .cp-card, .dlg-card, .vt-card, .upd-card, .guide-card,
+.onboard-card, .cropper-card, .sync-choice-card { border-radius: 0; }
+@media (max-width: 820px) {
+  .cp-card { border-radius: 0; }
+}
+.acct-badge, .scb-title { border-radius: 0; }
+.sync-choice-btn { border-radius: 0; }
+.example-card { border-radius: 0; }
+.dropzone { border-radius: 0; }
+.author-note { border-radius: 0; }
+.profile-avatar-edit, .drawer-avatar-edit { border-radius: 0; }
+.merge-item { border-radius: 0; }
+.supp-hit, .supp-manual { border-radius: 0; }
+.mg-list { border-radius: 0; }
+.guide-item { border-radius: 0; }
+.tour-card { border-radius: 0; }
+.cp-list .course-pick-item, .cp-list > * { border-radius: 0; }
+.book-chip { box-shadow: none; }
+
+/* ---- 13. 抽屉/侧栏统计数字回归墨色 ----------------------------------- */
+.ds-num.accent-blue, .ds-num.accent-green, .ds-num.accent-plum { color: var(--ink); }
+.drawer-today-bar { height: 2px; }
+
+/* ---- 14. 测验结果数字：答对/答错保留语义色（信息表达功能） ----------- */
+.accent-red { color: var(--bad, #a4453a); }
+.accent-green { color: var(--ink); }
+#quizCorrect { color: var(--accent); }
+
+/* ---- 15. 补刀：选择器优先级与遗漏的容器 ----------------------------- */
+/* 首页「我的词书」面板：圆角容器 → 细线分区 */
+.book-panel {
+  border: 0; border-radius: 0; background: transparent;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.book-panel-head { padding: 12px 0; }
+.book-panel .book-switcher { padding: 2px 0 12px; }
+/* 速记工具栏按钮：直角细线（覆盖 v3.1.6 的 10px 圆角） */
+.rote-actions .btn { border-radius: 2px; }
+/* 词库状态/层级标签：全部文字化（背景退场，用字重与灰度区分） */
+.tag, .tag.tier1, .tag.tier2, .tag.tier3,
+.tag.st-new, .tag.st-learning, .tag.st-mastered {
+  background: none; padding: 0; border-radius: 0; font-weight: 500;
+}
+.tag.tier1 { color: var(--ink); font-weight: 700; }
+.tag.tier2 { color: var(--ink-sub); }
+.tag.tier3 { color: var(--ink-muted); }
+.tag.st-new { color: var(--ink-muted); }
+.tag.st-learning { color: var(--ink); }
+.tag.st-mastered { color: var(--accent); font-weight: 600; }
+/* 学习页「每日新词」步进容器：拆盒 */
+.study-goal-row {
+  background: transparent; border: 0; border-radius: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  border-radius: 0; padding: 12px 2px;
+  justify-content: flex-start;
+}
+.goal-btn { border-radius: 2px; }
+/* 学习页开始前的居中排版改为左对齐编辑式 */
+.study-intro { text-align: left; padding-left: 0; padding-right: 0; }
+.study-intro .view-title { text-align: left; }
+.study-plan { margin: 20px 0 6px; max-width: none; }
+.study-actions { align-items: stretch; max-width: none; margin: 22px 0 0; }
+.study-actions .btn { max-width: none; }
+.study-options { margin: 18px 0; }

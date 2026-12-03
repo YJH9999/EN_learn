@@ -10,10 +10,24 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.4.1';
+const APP_VERSION = '3.4.2';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.2',
+    date: '2026-12-04',
+    title: '编辑式排版 · 功能索引全面化',
+    items: [
+      '整体视觉改为 **编辑式排版**：去掉全部渐变、发光、玻璃拟态、彩色侧边卡片与悬浮阴影，改用留白、对齐、字号对比与细分割线建立信息层级',
+      '色彩收敛为一套主色（墨色）+ 一套强调色（雾蓝）+ 中性色：统计数字回归墨色，状态与层级用字重和灰度区分，不再堆颜色',
+      '去掉胶囊标签与装饰性图标容器：筛选、图例、徽章改为纯文字 + 细线，真题档案的琥珀色标签改为文字排版',
+      '修复翻卡背面顶部内容被裁切且无法滚到顶的问题（居中溢出改为可滚动对齐），并隐藏卡内滚动条',
+      '修复课程单元页上滑时内容从吸顶条间穿透的问题：吸顶层改为不透明实底、严格层叠',
+      '真题档案的用法注释支持 `*斜体*` 标记，星号不再原样显示',
+      '「功能索引」全面扩充：八个板块共 **50+ 条**引导，逐项讲清每个功能的位置与用法',
+    ],
+  },
   {
     v: '3.4.1',
     date: '2026-12-04',
@@ -1436,7 +1450,7 @@ function renderExamFile(w, withSents) {
         ${s[2] ? `<span class="exam-sent__sense">${esc(s[2])}</span>` : ''}
         ${s[3] ? `<span>${esc(s[3])}</span>` : ''}
       </div>
-      ${s[4] && i === 0 ? `<div class="exam-sent__note">${esc(s[4])}</div>` : ''}
+      ${s[4] && i === 0 ? `<div class="exam-sent__note">${mdInline(s[4])}</div>` : ''}
     </div>`;
   box2.innerHTML = card(sents[0], 0)
     + (sents[1] ? `<button class="exam-sent__more" id="examMoreBtn">再看一句真题</button><div id="examSentMore" class="hidden">${card(sents[1], 1)}</div>` : '');
@@ -2217,54 +2231,107 @@ function onboardSkip() {
 // 规则：点「下一步」前进；只有右上角 ✕ 能退出（Esc / 物理返回键 / 点遮罩均不退出）
 const GUIDE_SECTIONS = [
   {
-    id: 'home', name: '首页', desc: '今日任务 · 词书切换 · 概览',
+    id: 'home', name: '首页', desc: '今日任务 · 倒计时 · 词书切换 · 概览',
     steps: [
-      { view: 'home', sel: ['#homeTaskBreakdown'], title: '今日任务', desc: '今天要复习的旧词和新词都在这一组数字里。调好「每日新词」，点「开始今日学习」。' },
-      { view: 'home', sel: ['#homeBookPanelHead'], title: '我的词书', desc: '点开可切换词书：内置四六级、考研与课程词表，也能导入或合并。' },
-      { view: 'home', sel: ['#view-home .page-avatar'], title: '个人中心', desc: '左上角头像拉出侧栏：功能索引、学习统计、词库、备份与设置都在里面。' },
+      { view: 'home', sel: ['#homeTaskBreakdown'], title: '今日任务', desc: '「到期复习」和「今日新词」两组数字就是今天的全部任务；完成情况实时计入连续打卡。' },
+      { view: 'home', sel: ['.goal-row'], title: '每日新词', desc: '用 − / ＋ 调整每天学多少个新词，学习页的计划会跟着变。' },
+      { view: 'home', sel: ['#homeStartBtn', '#studyResumeBtn'], title: '开始今日学习', desc: '一键进入学习卡片；有中断的进度时会自动变成「继续上次学习」。' },
+      { view: 'home', sel: ['#mistakeBtn'], title: '错词本', desc: '测验和学习里答错的词都会收进错词本，点这里专项清剿。' },
+      { view: 'home', sel: ['#examCard'], title: '考试倒计时', desc: '在设置里填考试名和日期后，这里显示倒计时；词量大时会给出「采用建议」，点一下就按建议调整每日新词。' },
+      { view: 'home', sel: ['#homeBookPanelHead'], title: '我的词书', desc: '点开切换当前词书：内置四六级、考研、课程词表，以及自建和合并出的词书都在这里。' },
+      { view: 'home', sel: ['#view-home .stat-grid'], title: '学习数据', desc: '词库总量 / 已学习 / 复习中 / 已掌握四个数一眼看完；点详细统计可看图表。' },
+      { view: 'home', sel: ['#homeBookOverview'], title: '词书概况', desc: '当前词书按 高频 / 掌握 / 了解 三层的词量分布，来自真题考频分档。' },
+      { view: 'home', sel: ['#homeMiniStats', '#homeWeekChart'], title: '学习概况', desc: '累计学习、保持率和近 7 天学习量小图；「详细统计 ›」进完整统计页。' },
+      { view: 'home', sel: ['#view-home .page-avatar'], title: '个人中心', desc: '左上角头像打开侧栏：全部板块、功能索引、统计、备份与设置都在里面。' },
     ],
   },
   {
-    id: 'course', name: '课程', desc: '教材单元 · 三态标记',
+    id: 'course', name: '课程', desc: '教材单元 · 三态标记 · 遮罩自查',
     steps: [
-      { view: 'course', sel: ['#courseBookCard', '#courseUnits'], title: '课程词表', desc: '按教材单元组织，点单元进入背诵。' },
-      { view: 'course', sel: ['#courseSticky', '#courseUnits'], title: '标记与遮罩', desc: '点方框切换 掌握 / 模糊 / 遗忘；「遮罩」盖住中文或英文，点灰块才显示。' },
+      { view: 'course', sel: ['#courseBookCard'], title: '教材', desc: '当前课程的教材信息与总进度。' },
+      { view: 'course', sel: ['#courseUnits'], title: '单元列表', desc: '按教材单元组织；每行显示本单元已掌握词数，点单元进入背诵。' },
+      { view: 'course', sel: ['#courseBackBtn'], title: '返回课程', desc: '进入单元后，这条会吸顶常驻，任何时候都能一键回单元列表。' },
+      { view: 'course', sel: ['#courseTabs'], title: '阶段页签', desc: '按记忆阶段筛选本单元的词：全部 / 未掌握 / 已掌握。' },
+      { view: 'course', sel: ['#courseSticky'], title: '工具栏', desc: '吸顶工具栏：随机打乱、遮罩、只看未掌握、恢复顺序、清空标记、生词入本；进度条实时统计本单元标记数。' },
+      { view: 'course', sel: ['#courseList'], title: '三态标记', desc: '点行首方框循环：✓ 掌握 → △ 模糊 → ○ 遗忘；开「遮罩」后中文（或英文）变成灰点，点一下灰点自查。' },
+      { view: 'course', sel: ['#coursePager'], title: '分页', desc: '词多时自动分页，底部可翻页、可直接改每页词数。' },
     ],
   },
   {
-    id: 'rote', name: '速记', desc: '整本快过 · 遮罩自查',
+    id: 'rote', name: '速记', desc: '整本快过 · 遮罩 · 导出默写纸',
     steps: [
-      { view: 'rote', sel: ['.rote-sticky'], title: '进度与工具', desc: '顶部是整本词书的标记进度；工具栏可打乱顺序、开遮罩、只看未掌握。' },
-      { view: 'rote', sel: ['#roteList'], title: '三态标记', desc: '点方框循环：✓ 掌握 → △ 模糊 → ○ 遗忘。学习页给过的评级会自动同步到这里。' },
-      { view: 'rote', sel: ['#rotePager'], title: '分页', desc: '列表按页渲染，底部可改每页词数；标记随时自动保存。' },
+      { view: 'rote', sel: ['#roteSticky'], title: '进度', desc: '顶部是整本词书的标记进度（含已掌握数）和当前页信息；下滑时工具栏自动折叠只留进度条。' },
+      { view: 'rote', sel: ['#roteMaskBtn'], title: '遮罩自查', desc: '在「关 / 隐藏中文 / 隐藏英文」间循环；被盖住的文字显示为灰点，点灰点揭示。' },
+      { view: 'rote', sel: ['#roteShuffle', '#roteRestore'], title: '顺序', desc: '「随机打乱」把整本词序打乱（已掌握默认沉到末尾）；「恢复顺序」回到原始顺序。' },
+      { view: 'rote', sel: ['#roteOnlyUndone'], title: '只看未掌握', desc: '列表只剩没打 ✓ 的词，考前突击专用。' },
+      { view: 'rote', sel: ['#roteCollect'], title: '收入不熟词', desc: '把 △ 模糊 / ○ 遗忘 的词一键收进不熟词本，之后可当普通词书复习。' },
+      { view: 'rote', sel: ['#roteResetChecks'], title: '清空标记', desc: '清空当前词书全部速记标记（不影响学习页的进度）。' },
+      { view: 'rote', sel: ['.rote-legend', '#roteDictation'], title: '图例与默写纸', desc: '三种状态的样子；「导出默写纸」把当前词表导出成可打印的默写文件。' },
+      { view: 'rote', sel: ['#roteList'], title: '标记交互', desc: '点行首方框循环三态；学习页给过的评级会自动同步成这里的标记（单向，反向不改）。' },
+      { view: 'rote', sel: ['#rotePager'], title: '分页', desc: '底部翻页，每页词数可直接输入修改；翻页后遮罩自动重置。' },
     ],
   },
   {
-    id: 'study', name: '学习', desc: '卡片 · 评级 · 真题档案',
+    id: 'study', name: '学习', desc: '翻卡评级 · 真题档案 · 测验',
     steps: [
-      { view: 'study', sel: ['#studySubTabs'], title: '学习与测验', desc: '「学习」是卡片模式，「测验」是四选一，两者共用当前词书。' },
-      { view: 'study', sel: ['#flashcard', '#studyIntro'], title: '翻卡与评级', desc: '点卡片或按空格翻面，再按 1 / 2 / 3 给 遗忘 / 模糊 / 掌握。' },
-      { view: 'study', sel: ['#flashExam', '#flashcard'], title: '真题档案', desc: '卡片背面记录这个词在真题里出现过多少句、CEFR 难度，以及带出处的原句。' },
+      { view: 'study', sel: ['#studySubTabs'], title: '学习与测验', desc: '「学习」是翻卡模式，「测验」是四选一 / 拼写，两者共用当前词书与学习进度。' },
+      { view: 'study', sel: ['#studyPlan'], title: '学习计划', desc: '今天要复习几个、学几个新词，都在这张计划里。' },
+      { view: 'study', sel: ['.study-goal-row', '#optAutoPlay'], title: '每日新词与发音', desc: '调整今日新词量；勾选「自动发音」后翻到新卡自动朗读（语速在设置里调）。' },
+      { view: 'study', sel: ['#studyResumeBtn'], title: '继续上次学习', desc: '上次没学完时出现，点击从断点继续。' },
+      { view: 'study', sel: ['#flashcard'], title: '翻卡', desc: '点卡片或按空格翻面看释义；右上角喇叭随时发音。' },
+      { view: 'study', sel: ['#gradeButtons'], title: '三档评级', desc: '翻面后按 遗忘 / 模糊 / 掌握（键盘 1 / 2 / 3）反馈记忆情况；评级会同步到速记标记。' },
+      { view: 'study', sel: ['#flashExam'], title: '真题档案', desc: '卡片背面下方：真题出现句数、CEFR 难度、常考题型分布，以及带出处的真题原句和用法注释；「再看一句真题」换一条。' },
+      { view: 'study', sel: ['#quizSetup', '#studySubTabs'], title: '测验设置', desc: '切到「测验」页签：选测试范围（新词 / 学习中 / 到期复习 / 全部）、题目数量与题型（看词选义 / 看义选词 / 拼写测试）。' },
+      { view: 'study', sel: ['#quizResult', '#studySubTabs'], title: '测验结果', desc: '答对 / 答错 / 正确率统计，答错的词自动进错词本，可逐词回顾。' },
     ],
   },
   {
-    id: 'library', name: '词库', desc: '考频分层 · 搜索筛选',
+    id: 'library', name: '词库', desc: '考频分层 · 搜索 · 状态筛选',
     steps: [
-      { view: 'library', sel: ['#libSearch', '#tierFilters'], title: '搜索与筛选', desc: '按单词、按层级、按学习状态筛选。' },
-      { view: 'library', sel: ['#libTableBody'], title: '考频列', desc: '有真题考频的词按考频分成 高频 / 掌握 / 了解；没有考频的沿用词表原档。' },
+      { view: 'library', sel: ['#libSearch'], title: '搜索', desc: '按单词或释义片段搜当前词书。' },
+      { view: 'library', sel: ['#tierFilters'], title: '层级筛选', desc: '有真题考频的词按考频分档：≥20 句为高频、10–19 句为掌握、更少为了解；没有考频的词沿用词表原档。' },
+      { view: 'library', sel: ['#libStatus'], title: '状态筛选', desc: '按学习进度筛：未学习 / 学习中 / 已掌握。' },
+      { view: 'library', sel: ['#libTableBody'], title: '表格列', desc: '单词 / 音标 / 释义 / 考频（数字+热度条）/ 层级 / 学习状态；手机上考频收进单词格的小字。' },
+      { view: 'library', sel: ['#libPagination'], title: '分页', desc: '词表分页浏览。' },
     ],
   },
   {
-    id: 'stats', name: '学习统计', desc: '打卡热力 · 趋势',
+    id: 'stats', name: '学习统计', desc: '图表 · 热力 · 备份',
     steps: [
-      { view: 'stats', sel: ['#statsHeatmap', '#view-stats'], title: '学习统计', desc: '打卡热力、每日学习量与各词书进度都在这一页。' },
+      { view: 'stats', sel: ['#view-stats .stat-grid'], title: '总览', desc: '连续打卡、累计学习、已掌握、记忆保持率。' },
+      { view: 'stats', sel: ['#statsDailyChart'], title: '近 7 天学习量', desc: '每天学了几个词，今天的数字高亮。' },
+      { view: 'stats', sel: ['#statsHeatmap'], title: '打卡热力', desc: '近 5 周的打卡密度，越深学得越多。' },
+      { view: 'stats', sel: ['#statsByBook'], title: '各词书进度', desc: '每本词书的 学习 / 复习 / 掌握 进度条。' },
+      { view: 'stats', sel: ['#statsForecast'], title: '未来复习计划', desc: '按遗忘曲线排的到期复习量预测，安排提前量用。' },
+      { view: 'stats', sel: ['#exportBtn'], title: '备份与恢复', desc: '导出 JSON 备份文件，换设备用「导入进度」恢复；「清空进度」不可撤销，先导出再清。' },
     ],
   },
   {
-    id: 'settings', name: '设置', desc: '词书管理 · 备份 · 更新',
+    id: 'import', name: '导入词书', desc: '补录 · 导入导出 · 词表管理',
     steps: [
-      { view: 'settings', sel: ['#setMergeBtn'], title: '合并词库', desc: '勾选几本并成一本，重复的词取更全的音标与释义；可选是否保留原词书。' },
-      { view: 'settings', sel: ['#aboutVersion', '#checkUpdateBtn'], title: '版本与更新', desc: '这一行显示当前版本。有新版本时，打开应用会自动提示。' },
+      { view: 'import', sel: ['#supplementPanel'], title: '补录单词', desc: '输入一个单词查找：词库命中直接录入，没命中手动补释义；可选择录入哪本词书。' },
+      { view: 'import', sel: ['#dropzone'], title: '导入文件', desc: '拖拽或选择 xlsx / csv / tsv / md / txt / json 文件，自动识别列；Excel 的所有工作表都会被读取。' },
+      { view: 'import', sel: ['#pasteArea'], title: '粘贴导入', desc: '从网页词典或 Excel 复制单词表直接粘贴，点「解析粘贴内容」预览。' },
+      { view: 'import', sel: ['.fmt-details', '#tplDownloadBtn'], title: '支持格式', desc: '展开看每种格式的示例，可一键复制；「下载 Excel 模板」拿现成表头。' },
+      { view: 'import', sel: ['#exportPanel'], title: '导出词库', desc: '把任意词书导出为 Excel 或 CSV，随时可再导回。' },
+      { view: 'import', sel: ['#managePanel'], title: '管理词表', desc: '逐个删除词书里的单词；内置词书只能删补录进去的词。' },
+      { view: 'import', sel: ['#importPreviewPanel', '#sheetPickerPanel'], title: '预览与字段映射', desc: '导入前先预览；自动识别不准时可展开「字段映射」手动指定每一列。' },
+      { view: 'import', sel: ['#customLists'], title: '我的词书', desc: '自建词书列表：重命名、删除、隐藏/恢复都在这里管理。' },
+    ],
+  },
+  {
+    id: 'settings', name: '设置', desc: '账户 · 资料 · 学习偏好 · 词书 · 数据',
+    steps: [
+      { view: 'settings', sel: ['#acctLoggedIn', '#acctLoggedOut'], title: '账户与同步', desc: '邮箱登录 / 注册，忘记密码可用邮箱验证码重设；登录后进度自动上云，「立即同步」手动推一次，「用云端数据覆盖本机」换机恢复用。' },
+      { view: 'settings', sel: ['.profile-row'], title: '个人资料', desc: '头像（自动压缩保存）、昵称、一句话简介；首页问候语会用到昵称。' },
+      { view: 'settings', sel: ['#themeSeg'], title: '主题', desc: '跟随系统 / 浅色 / 深色；深色为 OLED 纯黑。' },
+      { view: 'settings', sel: ['#setExamName'], title: '考试倒计时', desc: '填考试名和日期，首页出现倒计时，并按剩余天数推荐每日新词量。' },
+      { view: 'settings', sel: ['#setSpeechRate'], title: '发音与例句', desc: '自动发音开关、语速五档、翻卡是否显示例句。' },
+      { view: 'settings', sel: ['#setRotePageSize'], title: '速记分页', desc: '每页词数（10–1000）；「打乱保留已掌握在末尾」开关也在这组。' },
+      { view: 'settings', sel: ['#setBookSelect'], title: '词书管理', desc: '当前词书、自建词书角标样式、切换词书时是否把速记标记同步过来（可自动 / 每次询问 / 关闭）。' },
+      { view: 'settings', sel: ['#setMergeBtn'], title: '合并词库', desc: '勾选几本词书并成一本，重复的词取更全的音标释义；可选合并后保留或移除原词书。' },
+      { view: 'settings', sel: ['#setExportBtn'], title: '数据备份', desc: '导出 / 导入学习进度 JSON，或一键清空（不可撤销）。' },
+      { view: 'settings', sel: ['#checkUpdateBtn'], title: '关于与更新', desc: '当前版本、手动检查更新（应用启动时也会自动检查）、版本说明、数据来源与联系方式。' },
     ],
   },
 ];
