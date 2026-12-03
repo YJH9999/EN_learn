@@ -10,10 +10,23 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.4.1';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.1',
+    date: '2026-12-04',
+    title: '视觉焕新 · 布局修复',
+    items: [
+      '界面视觉焕新：主按钮换渐变面与光晕投影，卡片统一大圆角与层次阴影，进度条渐变填充，评级按钮彩色渐变底，所有可点元件带弹簧按压回弹',
+      '修复顶端与正文堆叠：撤回 v3.4.0 的透明状态栏 overlay，状态栏恢复不透明、与页面同色，正文从系统栏下方开始，任何设备上都不再重叠',
+      '学习页一屏化：删掉「按记忆程度评一下」提示，进度条 + 翻卡 + 评级按钮改为弹性布局，正好占满一屏不再滑动',
+      '修复课程单元页上滑后顶端消失：返回按钮改为吸顶毛玻璃条，工具栏贴在其正下方，顶部不再留出空洞',
+      '速记 / 课程遮罩还原为原来的灰块样式（v3.4.0 的下划线样式撤回）',
+      '自建词书与合并词书同样按真题考频划分层级：有考频的按考频分档，没有考频的保留原有划分',
+    ],
+  },
   {
     v: '3.4.0',
     date: '2026-12-04',
@@ -942,34 +955,21 @@ function syncSystemBars(resolved) {
   // PWA / 移动浏览器：theme-color meta（地址栏 / 下拉刷新底色）
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', color);
-  // v3.4.0：状态栏改为「透明 + 只调图标明暗」，页面底色直接透上去，
-  // 顶部与状态栏自然过渡（内容是 --safe-top 让出来的，不会压字）
+  // v3.4.1：撤回 v3.4.0 的透明 overlay —— 状态栏恢复不透明、与页面同底色，
+  // WebView 内容从状态栏下方开始，正文与顶端不再堆叠（不依赖 insets 实测）
   try {
     const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
     if (SB) {
-      if (SB.setOverlaysWebView) SB.setOverlaysWebView({ overlay: true });
+      if (SB.setOverlaysWebView) SB.setOverlaysWebView({ overlay: false });
       SB.setStyle({ style: resolved === 'dark' ? 'Dark' : 'Light' });
-      if (SB.setBackgroundColor) SB.setBackgroundColor({ color: '#00000000' });
+      if (SB.setBackgroundColor) SB.setBackgroundColor({ color });
     }
   } catch (e) { /* 插件不可用时静默跳过 */ }
 }
 
-// v3.4.0：把原生测到的系统栏高度写进 CSS 变量（WebView 里 env(safe-area-inset-*) 恒为 0）
-function applyNativeInsets() {
-  const DS = capPlugin('DownloadSaver');
-  if (!DS || !DS.getInsets) return;
-  const set = (d) => {
-    const root = document.documentElement;
-    if (!d) return;
-    if (typeof d.top === 'number') root.style.setProperty('--safe-top', d.top + 'px');
-    if (typeof d.bottom === 'number') root.style.setProperty('--safe-bottom', d.bottom + 'px');
-  };
-  try {
-    const r = DS.getInsets();
-    if (r && r.then) r.then(set).catch(() => {});
-    else set(r);
-  } catch (e) { /* 网页版没有这个插件 */ }
-}
+// v3.4.1：撤回 v3.4.0 的原生 insets 注入 —— WebView 不再铺到系统栏下面，
+// env(safe-area-inset-*) 保持 0 即可；保留 getInsets 原生方法以备后用
+function applyNativeInsets() { /* 已停用（v3.4.1） */ }
 
 function applyTheme() {
   const t = getSettings().theme || 'auto';
@@ -1255,7 +1255,10 @@ function getWords(bookId) {
   if (bookId && bookId.startsWith('custom:')) {
     const lists = getCustomLists();
     const cl = lists[bookId];
-    return cl ? cl.words : [];
+    if (!cl) return [];
+    // v3.4.1：自建 / 合并词书同样按真题考频划分层级（有考频按考频分档，无考频保留原档）
+    applyFreqTiers(bookId, cl.words);
+    return cl.words;
   }
   // v2.7.0：内置词书合并补录的单词
   const base = window.BUILTIN_WORDS[bookId] || [];
@@ -3060,8 +3063,6 @@ function showStudyCard() {
 
   // 重置卡片（翻回正面）
   $('#gradeButtons').classList.add('hidden');
-  const gnote = $('#gradeNote');
-  if (gnote) gnote.classList.add('hidden');
   $('#flashcard').classList.remove('revealed');
 
   const total = studyQueue.length;
@@ -3075,8 +3076,6 @@ function revealCard() {
   if ($('#flashcard').classList.contains('revealed')) return;
   $('#flashcard').classList.add('revealed');
   $('#gradeButtons').classList.remove('hidden');
-  const gnote = $('#gradeNote');
-  if (gnote) gnote.classList.remove('hidden');
 }
 
 function gradeCurrent(grade) {
@@ -7869,9 +7868,7 @@ function init() {
   }
   refreshBookSelect();
   applyTheme();
-  applyNativeInsets();
   initTips();
-  window.addEventListener('resize', () => { if (isNativeApp()) applyNativeInsets(); });
   watchSystemTheme();
   bindEvents();
   syncThemeButtons();

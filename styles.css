@@ -5,8 +5,8 @@
  * ========================================================================= */
 
 :root {
-  /* v3.4.0 · 系统安全区：iOS/浏览器读 env()，Android 原生端由 JS 写入实测高度
-     （WebView 里 env(safe-area-inset-*) 恒为 0，所以必须由原生补） */
+  /* 安全区：v3.4.1 起安卓端不再边到边（内容不进系统栏），这里通常为 0；
+     浏览器 / PWA 里仍读 env()，刘海屏浏览器窗口可用 */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -3384,32 +3384,6 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
  * v3.4.0 · 三个交互修复 + 顶部自然过渡
  * ========================================================================= */
 
-/* ---- 1. 遮罩块：不再自带底色 ---------------------------------------------
- * 旧规则给灰块加 --paper / --accent-soft 底色，落在「模糊」行的琥珀底上
- * 就成了一块颜色对不上的补丁。改成「无底色 + 虚线下划线」：
- * 任何行状态（白 / 琥珀 / 灰）下都只是文字变灰，点一下即揭示。 */
-.rote-en.masked, .rote-cn.masked, .rote-phon.masked {
-  background: none;
-  color: var(--ink-muted);
-  letter-spacing: 2px;
-  text-decoration: none;
-  border-radius: 6px;
-  box-shadow: inset 0 -1px 0 var(--line-strong);
-  padding-bottom: 1px;
-  transition: color .14s var(--ease-out), box-shadow .14s var(--ease-out);
-}
-.rote-en.masked:hover, .rote-cn.masked:hover, .rote-phon.masked:hover {
-  color: var(--ink);
-  background: none;
-  box-shadow: inset 0 -1px 0 currentColor;
-}
-.rote-note.masked {
-  background: none;
-  color: var(--ink-muted);
-  box-shadow: inset 0 -1px 0 var(--line-strong);
-}
-.rote-note.masked:hover { background: none; color: var(--ink); }
-
 /* ---- 2. 课程行：中文释义与英文注释放进同一列，左边缘严格对齐 ---- */
 .rote-cnwrap {
   flex: 1 1 0; min-width: 0;
@@ -3565,12 +3539,8 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 .rote-hint-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rote-hint .link-btn { flex-shrink: 0; }
 
-/* 评级区的小标题（动作 + 一个 ①） */
-.grade-note {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  margin-top: 18px; font-size: 12px; color: var(--ink-muted);
-}
-.grade-buttons { margin-top: 10px; }
+/* 评级按钮区（三档） */
+.grade-buttons { margin-top: 12px; }
 .tier-tip { margin-left: 2px; }
 
 /* =========================================================================
@@ -3683,3 +3653,114 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 /* 倒计时为空时：一句话 + 一个动作 */
 .exam-card.ghost { justify-content: space-between; }
 .exam-go { font-size: 12.5px; color: var(--accent); flex-shrink: 0; }
+
+/* =========================================================================
+ * v3.4.1 · 视觉焕新（beUI 手感 + transitions.dev 动效 token）
+ * 原则：底子仍是 iOS 分组纸面，但强调色给渐变、按钮给弹簧按压、
+ * 卡片给更柔和的圆角与层次阴影 —— 肉眼可见的焕新，不破坏既有骨架。
+ * ========================================================================= */
+:root {
+  /* 强调色升级：雾蓝加深一档 + 主按钮渐变 */
+  --accent: #557a9e;
+  --accent-deep: #42658a;
+  --accent-grad: linear-gradient(135deg, #6388ac 0%, #42658a 100%);
+  --accent-glow: 0 2px 6px rgba(66, 101, 138, .28), 0 10px 26px -10px rgba(66, 101, 138, .5);
+  --tier1: #c26a60;
+  --tier2: #bd8544;
+  --tier3: #557a9e;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);   /* 按压回弹 */
+}
+:root[data-theme="dark"] {
+  --accent: #92b2d2;
+  --accent-deep: #aac6e0;
+  --accent-grad: linear-gradient(135deg, #5d7fa1 0%, #476b8f 100%);
+  --accent-glow: 0 2px 6px rgba(0, 0, 0, .35), 0 10px 26px -12px rgba(146, 178, 210, .35);
+}
+
+/* ---- 主按钮：渐变面 + 光晕投影 + 弹簧按压 ---- */
+.btn-primary {
+  background: var(--accent-grad);
+  border-color: transparent;
+  box-shadow: var(--accent-glow);
+}
+.btn-primary:hover { background: var(--accent-grad); filter: brightness(1.06); }
+.btn-primary:active { transform: scale(.965); box-shadow: 0 1px 3px rgba(66, 101, 138, .3); }
+
+/* ---- 卡片：圆角统一 16px，层次阴影，悬停轻微上浮（桌面） ---- */
+.panel, .stat-card, .rote-sticky, .course-book, .study-card .flashcard-inner {
+  border-radius: var(--r-lg, 16px);
+  box-shadow: var(--shadow-card);
+}
+@media (hover: hover) and (min-width: 721px) {
+  .course-book, .course-unit { transition: transform .25s var(--ease-smooth), box-shadow .25s var(--ease-smooth); }
+  .course-book:hover, .course-unit:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+}
+
+/* ---- 分段控件 / 筛选芯片：弹簧按压 + 选中态渐变描边 ---- */
+.study-subtab:active, .tier-chip:active, .book-chip:active { transform: scale(.95); }
+.study-subtab { transition: background .22s var(--ease-smooth), color .22s var(--ease-smooth), box-shadow .22s var(--ease-smooth), transform .18s var(--spring); }
+.study-subtab.active {
+  background: var(--paper-raised);
+  box-shadow: 0 1px 2px rgba(17, 20, 24, .1), 0 0 0 1px rgba(85, 122, 158, .22);
+}
+.tier-chip.active {
+  background: var(--accent-soft); color: var(--accent-deep);
+  box-shadow: inset 0 0 0 1px rgba(85, 122, 158, .35);
+}
+
+/* ---- 进度条：渐变填充（速记/课程进度保持绿色语义，不改） ---- */
+.study-progress-fill, .today-mini-fill, .drawer-today-fill {
+  background: var(--accent-grad);
+}
+
+/* ---- 评级三档：彩色渐变底 + 弹簧 ---- */
+.grade-btn { transition: transform .18s var(--spring), box-shadow .18s var(--ease-smooth), filter .18s var(--ease-smooth); }
+.grade-btn:active { transform: scale(.94); }
+.grade-again { background: linear-gradient(150deg, #eef3f7, #e3ebf3); color: var(--accent-deep); }
+.grade-hard  { background: linear-gradient(150deg, #f8f1e3, #f2e7d2); color: #8a6425; }
+.grade-good  { background: linear-gradient(150deg, #e9f4ed, #ddeee4); color: #3e7d5c; }
+:root[data-theme="dark"] .grade-again { background: linear-gradient(150deg, #2a3846, #22303d); color: var(--accent); }
+:root[data-theme="dark"] .grade-hard  { background: linear-gradient(150deg, #3a3122, #312a1c); color: var(--warn); }
+:root[data-theme="dark"] .grade-good  { background: linear-gradient(150deg, #243528, #1e2d22); color: var(--good); }
+
+/* ---- 首页统计卡：数字描边与层次阴影统一 ---- */
+.stat-card { transition: transform .22s var(--ease-smooth); }
+.stat-card:hover { transform: translateY(-1px); }
+
+/* =========================================================================
+ * v3.4.1 · 课程单元页吸顶头：返回按钮不再随正文滚走，顶端不再空洞
+ * （单元页没有 page-head，v3.3.0 起工具栏贴在 --ph-bar 下面，
+ *   正文一滚，返回按钮也走了，工具栏上方露出一条 38px 的空带）
+ * ========================================================================= */
+#courseStudy .view-back {
+  position: sticky; top: var(--safe-top, 0px); z-index: 35;
+  display: flex; align-items: center;
+  width: calc(100% + var(--main-px, 16px) * 2);
+  margin: 0 calc(var(--main-px, 16px) * -1) 0;
+  padding: 9px var(--main-px, 16px) 9px;
+  background: var(--paper-translucent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  border-bottom: 0.5px solid var(--line);
+}
+#view-course #courseSticky { top: calc(var(--safe-top, 0px) + 37px); }
+
+/* =========================================================================
+ * v3.4.1 · 学习板块一屏化：进度条 + 翻卡 + 评级按钮正好占满一屏，不滑动
+ * ========================================================================= */
+.study-card {
+  --study-chrome: 208px;   /* 页头 + 分段标签 + 上下留白（桌面估算） */
+  display: flex; flex-direction: column;
+  height: calc(100dvh - var(--safe-top, 0px) - var(--study-chrome));
+  max-height: 680px;
+}
+.study-card .study-progress { flex: none; margin-bottom: 12px; }
+.study-card .flashcard { flex: 1 1 auto; min-height: 0; margin: 0; }
+.study-card .flashcard-inner { height: 100%; min-height: 0; }
+.study-card .grade-buttons { flex: none; margin-top: 12px; }
+@media (max-width: 720px) {
+  /* 移动端还要给悬浮底部导航（约 68px + 下边距）留出空间 */
+  .study-card { --study-chrome: 254px; max-height: none; }
+  .study-card .flashcard-inner { min-height: 0; }
+  .flashcard-inner { min-height: 0; }
+}
