@@ -10,10 +10,21 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.4.2';
+const APP_VERSION = '3.4.3';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.3',
+    date: '2026-12-04',
+    title: '回归经典界面 · 修复顶端重叠',
+    items: [
+      '界面整体 **回归经典视觉**：撤回 v3.4.2 的编辑式排版改动，恢复原有的卡片、按钮与配色',
+      '首页统计卡换上更柔和的同色系浅底配色：浅绿 / 浅琥珀 / 浅蓝紫底 + 加深一档的数字，低饱和不刺眼',
+      '**修复顶端头像与大标题和正文重叠的问题**：吸顶页头改为不透明实底，滚动时内容从页头下方穿过不再透出；吸顶状态改由 JS 显式标记，不依赖高级 CSS 特性，老 WebView 也稳定',
+      '保留近期功能修复：翻卡背面顶部裁切、课程单元页上滑穿透、真题注释斜体渲染、功能索引全面化',
+    ],
+  },
   {
     v: '3.4.2',
     date: '2026-12-04',
@@ -1774,6 +1785,7 @@ function moveMobilePill(animate) {
 //   · 也不用再逐帧量页头高度回写 --pagehead-h（吸顶工具栏 top 直接用固定的 --ph-bar）
 let _headRaf = 0;
 let _lastHp = -1;
+let _headStuck = false;  // v3.4.3：吸顶状态用 class 显式标记，不依赖 clamp() 等 CSS 特性
 let _foldY = -1;
 let _headEl = null;      // 当前页头缓存（切换视图时置空，避免每帧 querySelector）
 let _stickyEl = null;    // 当前速记/课程吸顶工具栏缓存
@@ -1824,6 +1836,14 @@ function updateHeadProgress() {
     if (head) head.style.setProperty('--hp', p.toFixed(3));
     else document.documentElement.style.setProperty('--hp', p.toFixed(3));
   }
+  // v3.4.3：吸顶态用 .stuck 类兜底 —— 部分 WebView 对 opacity: clamp(calc(...))
+  // 支持不完整时，靠类切换保证吸顶条 / 实底一定出现，顶端永不与正文重叠
+  const stuck = p >= 0.55;
+  if (stuck !== _headStuck) {
+    _headStuck = stuck;
+    const h = activeHead();
+    if (h) h.classList.toggle('stuck', stuck);
+  }
   updateStickyFold(y);
 }
 
@@ -1873,6 +1893,8 @@ function switchView(name, opts) {
   // 切换视图后回到顶部（移动端体验）
   window.scrollTo({ top: 0, behavior: 'auto' });
   document.querySelectorAll('.rote-sticky.folded').forEach(el => el.classList.remove('folded'));  // v3.2.1：换页重置工具栏
+  document.querySelectorAll('.page-head.stuck').forEach(el => el.classList.remove('stuck'));      // v3.4.3：重置吸顶态
+  _headStuck = false;
   _foldY = 0;
   _lastHp = -1;           // v3.3.0：--hp 写在页头自身，换页必须重写一次（y=0 时滚动事件不触发）
   updateHeadProgress();
