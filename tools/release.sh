@@ -60,6 +60,14 @@ print('  · build.gradle → %s / %s' % (ver, code))
 PY
 
   node tools/prepare-web.mjs
+  # 关键：把 build/web 同步进 android/app/src/main/assets/public
+  # （以前漏了这一步，Gradle 会沿用上一次 cap copy 的旧网页资源，打出来的包是旧界面）
+  if [ -x node_modules/.bin/cap ]; then
+    node_modules/.bin/cap copy android >/dev/null || { echo "✗ cap copy 失败" >&2; exit 1; }
+  else
+    npx --no-install cap copy android >/dev/null || { echo "✗ cap copy 失败（先 npm install）" >&2; exit 1; }
+  fi
+  echo "  · 网页资源已同步进 android 工程"
   echo "→ 打包 APK（首次会下载依赖，之后约 1–2 分钟）…"
   ( cd android && ./gradlew.bat --no-daemon assembleRelease -q )
   mkdir -p release
