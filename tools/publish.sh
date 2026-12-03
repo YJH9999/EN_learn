@@ -25,7 +25,7 @@ echo "→ 同步 v${VER:-unknown} 到 $DEST"
 
 cp "$SRC/index.html" "$SRC/app.js" "$SRC/styles.css" "$SRC/sync.js" "$SRC/supabase-setup.sql" "$DEST/"
 mkdir -p "$DEST/data" "$DEST/lib"
-cp "$SRC/data/words.js" "$SRC/data/courses.js" "$SRC/data/exam-corpus.js" "$SRC/data/logo.png" "$DEST/data/"
+cp "$SRC/data/words.js" "$SRC/data/courses.js" "$SRC/data/exam-corpus.js" "$SRC/data/logo.png" "$SRC/data/icon-source.png" "$DEST/data/" 2>/dev/null || cp "$SRC/data/words.js" "$SRC/data/courses.js" "$SRC/data/exam-corpus.js" "$SRC/data/logo.png" "$DEST/data/"
 cp "$SRC/lib/supabase.js" "$SRC/lib/xlsx.full.min.js" "$DEST/lib/"
 # 词库维护脚本（抓取 / 构建）与 Excel 词表源文件一并带走，保证数据可复现
 cp "$SRC"/tools/*.py "$SRC"/tools/*.sh "$DEST/tools/" 2>/dev/null || true
