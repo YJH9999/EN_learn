@@ -36,7 +36,20 @@ def token():
     f = os.path.join(ROOT, '.token')
     if os.path.exists(f):
         return open(f, encoding='utf-8').read().strip()
-    sys.exit('缺少令牌：设置 GITHUB_TOKEN 或写入仓库根目录 .token')
+    # 兜底：本机用 git 登录过，就从凭据管理器里取（git push 走不通时代码只能走 API）
+    try:
+        out = subprocess.run(
+            ['git', 'credential', 'fill'],
+            input='protocol=https\nhost=github.com\n\n',
+            capture_output=True, text=True,
+            env={**{k: v for k, v in os.environ.items() if 'proxy' not in k.lower()},
+                 'GIT_TERMINAL_PROMPT': '0'})
+        for line in out.stdout.splitlines():
+            if line.startswith('password='):
+                return line.split('=', 1)[1].strip()
+    except Exception:
+        pass
+    sys.exit('缺少令牌：设置 GITHUB_TOKEN、写入仓库根目录 .token，或先 git 登录一次')
 
 
 TOK = token()
@@ -55,7 +68,8 @@ def api(url, method='GET', data=None):
 
 
 def git(*args, binary=False):
-    out = subprocess.run(['git'] + list(args), cwd=ROOT, capture_output=True)
+    # core.quotepath=false：中文文件名（如 data/source/四级词汇表.xlsx）不要被转义成 \xxx 八进制
+    out = subprocess.run(['git', '-c', 'core.quotepath=false'] + list(args), cwd=ROOT, capture_output=True)
     if out.returncode != 0:
         raise RuntimeError('git %s 失败：%s' % (' '.join(args), out.stderr.decode('utf-8', 'replace')))
     return out.stdout if binary else out.stdout.decode('utf-8', 'replace').strip()

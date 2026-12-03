@@ -111,6 +111,36 @@ bash tools/publish.sh --no-push  # 只复制 + 提交，稍后自己推送
 
 > 只有把新版本上传为 Release、且 tag 形如 `v3.2.3`，App 才能识别到——发版顺序必须是「构建 APK → 上传 Release」。
 
+## 自己打包 APK（v3.3.2 起）
+
+仓库现在是「网页版 + Capacitor 壳」一套源码：`android/` 是标准 Capacitor 工程，
+`tools/prepare-web.mjs` 会把根目录的网页文件复制到 `build/web`，再 `cap sync` 进 APK。
+
+```bash
+bash tools/release.sh              # 打包 APK → 同步网页源码 → 推送 → 建 Release 上传安装包
+bash tools/release.sh --no-apk     # 只发网页版
+bash tools/release.sh --no-push    # 只打包 + 本地提交
+bash tools/release.sh --force      # 同版本安装包已存在时覆盖上传
+```
+
+- **版本号只有一个来源**：`app.js` 的 `APP_VERSION`。脚本自动写进 `android/app/build.gradle`
+  （`versionName` 与 `versionCode = 主×10000 + 次×100 + 修订`，v3.3.2 → 30302）
+- 本机工具链（不进仓库）：`../_toolchain/`（JDK 21 / Android SDK 35 / Gradle 8.11.1），
+  可用 `JAVA_HOME`、`ANDROID_SDK_ROOT` 覆盖
+- 原生能力在 `android/app/src/main/java/com/cheri/token/DownloadSaverPlugin.java`：
+  导出文件写入系统「下载」目录（Android 10+ 走 MediaStore，无需权限）、带进度的 APK 下载、
+  调起系统安装器（未授权「安装未知应用」时跳设置并回传 `needPermission`）
+- 图标与启动图由 `tools/gen-assets/GenAssets.java` 生成（纯 JDK，可复现）：
+  `java tools/gen-assets/GenAssets.java android/app/src/main/res data/logo.png`
+
+### 签名
+
+发布签名是 `_signing/token-release.jks`（JKS，别名 `token`，有效期 30 年），
+密码在 `_signing/token-release.password.txt`，构建时由 `android/keystore.properties` 读取（两者都不进仓库）。
+
+> ⚠️ v3.3.2 换了新密钥（旧的丢了），所以这一版必须卸载旧 App 才能安装；
+> 从这个版本起请**备份 `_signing/` 目录**——密钥丢了，以后就只能再卸载一次。
+
 ## 发布安装包（APK → Releases）
 
 安装包体积大，不进 git 仓库，改走 Releases。`D:\User Tools\背单词工坊\release` 里的 45 个历史 APK（约 464MB）一次性传完即可，以后每发一版再跑一次。
