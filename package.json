@@ -1,6 +1,6 @@
 {
   "name": "token-app",
-  "version": "3.3.2",
+  "version": "3.4.0",
   "private": true,
   "description": "Token 背单词工坊 · Capacitor 壳工程（网页版是仓库根目录的那份）",
   "scripts": {

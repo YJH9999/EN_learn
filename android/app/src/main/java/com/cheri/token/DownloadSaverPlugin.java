@@ -36,6 +36,7 @@ import java.net.URL;
  *   saveBase64   —— 把导出的文件 / 分享图直接写进系统「下载」目录（Android 10+ 走 MediaStore，无需存储权限）
  *   downloadApk  —— 带进度事件的安装包下载（自己跟随重定向、带浏览器 UA、校验 PK 头）
  *   installApk   —— 交给系统安装器；没授权「安装未知应用」时跳系统设置并告诉 JS 先授权
+ *   getInsets    —— v3.4.0：返回系统栏高度（dp），让网页把内容顶出状态栏 / 底栏
  */
 @CapacitorPlugin(
     name = "DownloadSaver",
@@ -198,6 +199,41 @@ public class DownloadSaverPlugin extends Plugin {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    // ---------------------------------------------------------------- 系统栏高度
+    /**
+     * v3.4.0：边到边模式下，网页铺满整屏，需要自己避让状态栏与导航栏。
+     * WebView 里 env(safe-area-inset-*) 在 Android 上恒为 0，所以由原生把实测高度给 JS。
+     * 返回单位是 dp（= CSS px），JS 直接写进 --safe-top / --safe-bottom。
+     */
+    @PluginMethod
+    public void getInsets(PluginCall call) {
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int top = 0, bottom = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.view.WindowInsets ins = getActivity().getWindow().getDecorView().getRootWindowInsets();
+                if (ins != null) {
+                    android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars());
+                    top = bars.top;
+                    bottom = bars.bottom;
+                }
+            }
+            if (top == 0) top = dimenPx("status_bar_height");
+            if (bottom == 0) bottom = dimenPx("navigation_bar_height");
+        } catch (Exception e) {
+            // 拿不到就用 0，网页端会退回 env() 与默认留白
+        }
+        JSObject ret = new JSObject();
+        ret.put("top", Math.round(top / density));
+        ret.put("bottom", Math.round(bottom / density));
+        call.resolve(ret);
+    }
+
+    private int dimenPx(String name) {
+        int id = getContext().getResources().getIdentifier(name, "dimen", "android");
+        return id > 0 ? getContext().getResources().getDimensionPixelSize(id) : 0;
     }
 
     // ---------------------------------------------------------------- 调起安装

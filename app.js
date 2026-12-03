@@ -10,10 +10,29 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.3.2';
+const APP_VERSION = '3.4.0';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.0',
+    date: '2026-12-04',
+    title: '新图标 · 三档评级 · 界面重排',
+    items: [
+      '应用图标、启动图与网页图标全部换成新的「Token」线稿（黑底白字笔记本 + 钢笔），自适应图标与各密度一起重做',
+      '学习页评级简化为 **掌握 / 模糊 / 遗忘** 三档（快捷键 1 / 2 / 3）；评级结果单向同步到速记的三种标记，速记的标记不再反过来改写学习进度',
+      '词库层级改为按真题考频划分：有考频的词按 `≥20 句高频 / 10–19 句掌握 / 其余了解` 分档，没有考频的沿用词表原档',
+      '重新排布界面：统一按钮、卡片、输入框的圆角与投影，收拢动效时长与缓动（进慢出快），切换页面改为轻模糊淡入',
+      '翻卡动画重做：背面改为同尺寸覆盖层，翻面时卡片尺寸不再变化，背面内容自带滚动；顺带修掉释义里重复出现的词性',
+      '顶部与状态栏自然过渡：内容整体下移让出系统栏，系统栏透明只跟随主题调图标明暗，不再压住标题',
+      '修掉速记 / 课程遮罩在「模糊」行上的配色错位：灰块不再自带底色，任何行状态下都只是文字变灰',
+      '修掉课程板块英文释义与中文释义不对齐的问题（两者现在共用一列）',
+      '新手教程改为侧栏「功能索引」：列出七个板块，点哪个板块就看哪个板块的引导，也可按顺序走完整介绍',
+      '修掉更新说明里 Markdown 直接显示的问题（`**加粗**`、`##`、列表、引用、链接改用真实排版裁切）',
+      '每次打开都自动检查更新，有新版才弹窗；更新面板禁止横向拖动，长链接自动折行',
+      '文案收敛：去掉复述标题的副标题与模块说明，按钮只写动作，空状态只留一句话 + 一个按钮，必要解释收进 ① 气泡',
+    ],
+  },
   {
     v: '3.3.2',
     date: '2026-12-03',
@@ -920,18 +939,36 @@ let themeMedia = null; // prefers-color-scheme 监听器缓存
 const SYSBAR_COLORS = { light: '#f2f2f7', dark: '#000000' };
 function syncSystemBars(resolved) {
   const color = SYSBAR_COLORS[resolved] || SYSBAR_COLORS.light;
-  // PWA / 移动浏览器：theme-color meta
+  // PWA / 移动浏览器：theme-color meta（地址栏 / 下拉刷新底色）
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', color);
-  // Capacitor 原生：状态栏底色与图标明暗（Android <15 / iOS 生效；
-  // Android 15+ 边到边模式下系统栏透明，透出应用背景，天然跟随主题）
+  // v3.4.0：状态栏改为「透明 + 只调图标明暗」，页面底色直接透上去，
+  // 顶部与状态栏自然过渡（内容是 --safe-top 让出来的，不会压字）
   try {
     const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
     if (SB) {
+      if (SB.setOverlaysWebView) SB.setOverlaysWebView({ overlay: true });
       SB.setStyle({ style: resolved === 'dark' ? 'Dark' : 'Light' });
-      SB.setBackgroundColor({ color });
+      if (SB.setBackgroundColor) SB.setBackgroundColor({ color: '#00000000' });
     }
   } catch (e) { /* 插件不可用时静默跳过 */ }
+}
+
+// v3.4.0：把原生测到的系统栏高度写进 CSS 变量（WebView 里 env(safe-area-inset-*) 恒为 0）
+function applyNativeInsets() {
+  const DS = capPlugin('DownloadSaver');
+  if (!DS || !DS.getInsets) return;
+  const set = (d) => {
+    const root = document.documentElement;
+    if (!d) return;
+    if (typeof d.top === 'number') root.style.setProperty('--safe-top', d.top + 'px');
+    if (typeof d.bottom === 'number') root.style.setProperty('--safe-bottom', d.bottom + 'px');
+  };
+  try {
+    const r = DS.getInsets();
+    if (r && r.then) r.then(set).catch(() => {});
+    else set(r);
+  } catch (e) { /* 网页版没有这个插件 */ }
 }
 
 function applyTheme() {
@@ -1222,6 +1259,7 @@ function getWords(bookId) {
   }
   // v2.7.0：内置词书合并补录的单词
   const base = window.BUILTIN_WORDS[bookId] || [];
+  if (base.length) applyFreqTiers(bookId, base);
   const supp = getSupplements()[bookId];
   if (supp && supp.length) {
     // v3.1.10 内存/性能优化：合并结果缓存（避免速记/学习/课程高频调用反复 concat
@@ -1298,6 +1336,37 @@ function examOf(word, bookId) {
     dist: c.d || [],
     sents: c.x || [],
   };
+}
+
+/* v3.4.0 · 层级按「考频」重划
+   旧版层级用的是词表自带的粗略标签（高频 / 掌握 / 了解），与真题里的真实出现次数没关系。
+   现在：含真题考频的词按考频分档，不含的沿用原标签。
+   阈值来自三本词书的实际分布（p70≈20、p40≈10，四级 / 六级 / 考研口径一致）：
+     ≥ 20 句 → 高频   10–19 句 → 掌握   < 10 句 → 了解 */
+const FREQ_TIER_HOT = 20;
+const FREQ_TIER_MID = 10;
+const FREQ_TIER_OF = (f) => (f >= FREQ_TIER_HOT ? 1 : f >= FREQ_TIER_MID ? 2 : 3);
+
+// 只认真题语料里的考频（w.freq 是词表自带词频，单位不同，不能混用）
+function examFreqOf(word, bookId) {
+  const e = examOf(word, bookId);
+  return e && e.freq ? e.freq : 0;
+}
+
+const _tierApplied = new Set();
+function applyFreqTiers(bookId, words) {
+  if (!words || !words.length || _tierApplied.has(bookId)) return words;
+  _tierApplied.add(bookId);
+  const t = todayKey();
+  for (const w of words) {
+    const f = examFreqOf(w.w, bookId);
+    w.examFreq = f;
+    if (f > 0) {
+      w.tierBase = w.tierBase != null ? w.tierBase : w.tier;   // 记住原档，便于回溯
+      w.tier = FREQ_TIER_OF(f);
+    }
+  }
+  return words;
 }
 
 // 例句里把目标词高亮（站点同款琥珀标记）
@@ -1551,6 +1620,38 @@ function applyGrade(bookId, word, grade) {
   }
   setWordState(bookId, key, base);
   return base;
+}
+
+/* v3.4.0：学习 → 速记 单向同步
+   学习卡上给出 掌握 / 模糊 / 遗忘 后，把同一本书的速记行也标成对应状态，
+   免得刚背完回到速记页又得逐行点一遍。
+   反向不成立：速记勾的 ✓/△/○ 只影响速记自己的存档，绝不去改写学习进度。 */
+const GRADE_TO_MARK = { good: 1, easy: 1, hard: 2, again: 3 };
+
+function syncRoteFromStudy(bookId, word, grade) {
+  const mark = GRADE_TO_MARK[grade];
+  if (!mark || !bookId) return;
+  try {
+    const store = getRoteStore();
+    const rec = store[bookId] || (store[bookId] = { marks: {}, order: [] });
+    if (!rec.marks) rec.marks = {};
+    rec.marks[wordKey(word)] = mark;
+    // 兼容旧版二态存档（checked 只存 ✓）
+    rec.checked = Object.fromEntries(Object.entries(rec.marks).filter(([, v]) => v === 1).map(([k]) => [k, true]));
+    rec.savedAt = Date.now();
+    saveJSON(LS.rote, store);
+    // 正在速记页时不重排列表，只把该行状态换掉（避免学习中途切页导致滚动跳动）
+    if (currentView === 'rote' && roteBookId === bookId) {
+      roteMarks[wordKey(word)] = mark;
+      const row = $(`#roteList .rote-item[data-k="${cssEscape(wordKey(word))}"]`);
+      if (row) {
+        row.className = 'rote-item ' + (MARK_META[mark] ? MARK_META[mark].cls : '');
+        const box = row.querySelector('.rote-check');
+        if (box) { box.innerHTML = MARK_SVG[mark] || ''; box.setAttribute('aria-checked', String(mark === 1)); }
+      }
+      renderRoteProgress();
+    }
+  } catch (e) { /* 存档异常不影响学习流程 */ }
 }
 
 // 今日任务：到期复习 + 新词
@@ -2111,72 +2212,62 @@ function onboardSkip() {
 
 // ===== 引导式新手教程（v3.1.8：spotlight 挖孔高亮，逐功能带逛） =====
 // 规则：点「下一步」前进；只有右上角 ✕ 能退出（Esc / 物理返回键 / 点遮罩均不退出）
-const TOUR_STEPS = [
+const GUIDE_SECTIONS = [
   {
-    center: true,
-    title: '欢迎来到 Token 👋',
-    desc: '花一分钟带你认识每个功能：接下来会逐个高亮它们的位置，点「下一步」继续前进。随时可以点右上角 ✕ 退出；之后也能在个人中心「新手教程」重新查看。',
+    id: 'home', name: '首页', desc: '今日任务 · 词书切换 · 概览',
+    steps: [
+      { view: 'home', sel: ['#homeTaskBreakdown'], title: '今日任务', desc: '今天要复习的旧词和新词都在这一组数字里。调好「每日新词」，点「开始今日学习」。' },
+      { view: 'home', sel: ['#homeBookPanelHead'], title: '我的词书', desc: '点开可切换词书：内置四六级、考研与课程词表，也能导入或合并。' },
+      { view: 'home', sel: ['#view-home .page-avatar'], title: '个人中心', desc: '左上角头像拉出侧栏：功能索引、学习统计、词库、备份与设置都在里面。' },
+    ],
   },
   {
-    view: 'home',
-    sel: ['#homeTaskBreakdown'],
-    pad: 14,
-    title: '今日任务 · 每天该背什么',
-    desc: '这里实时汇总今天的待复习与新词任务：点「− / ＋」调整每日新词量，「开始今日学习」一键进入；旁边四个数字卡分别是词库总量、已学习、复习中与已掌握。',
+    id: 'course', name: '课程', desc: '教材单元 · 三态标记',
+    steps: [
+      { view: 'course', sel: ['#courseBookCard', '#courseUnits'], title: '课程词表', desc: '按教材单元组织，点单元进入背诵。' },
+      { view: 'course', sel: ['#courseSticky', '#courseUnits'], title: '标记与遮罩', desc: '点方框切换 掌握 / 模糊 / 遗忘；「遮罩」盖住中文或英文，点灰块才显示。' },
+    ],
   },
   {
-    view: 'home',
-    sel: ['#view-home .page-avatar'],
-    title: '个人中心 · 一切从这里开始',
-    desc: '点击左上角头像拉出个人中心抽屉：学习统计、词库切换、导入词书、数据备份和全部设置都在里面；本教程也可以随时在抽屉里的「新手教程」重新打开。',
+    id: 'rote', name: '速记', desc: '整本快过 · 遮罩自查',
+    steps: [
+      { view: 'rote', sel: ['.rote-sticky'], title: '进度与工具', desc: '顶部是整本词书的标记进度；工具栏可打乱顺序、开遮罩、只看未掌握。' },
+      { view: 'rote', sel: ['#roteList'], title: '三态标记', desc: '点方框循环：✓ 掌握 → △ 模糊 → ○ 遗忘。学习页给过的评级会自动同步到这里。' },
+      { view: 'rote', sel: ['#rotePager'], title: '分页', desc: '列表按页渲染，底部可改每页词数；标记随时自动保存。' },
+    ],
   },
   {
-    view: 'home',
-    sel: ['#bookSelectMobileBtn', '.sidebar #bookSelect'],
-    title: '切换词书 · 一键换目标',
-    desc: '点这里打开词书列表：内置四六级、专四专八、雅思托福和课程词表，也可以选择你导入或新建的词书；当前词书带 ✓ 标记，切换后所有功能都会跟着切换。',
+    id: 'study', name: '学习', desc: '卡片 · 评级 · 真题档案',
+    steps: [
+      { view: 'study', sel: ['#studySubTabs'], title: '学习与测验', desc: '「学习」是卡片模式，「测验」是四选一，两者共用当前词书。' },
+      { view: 'study', sel: ['#flashcard', '#studyIntro'], title: '翻卡与评级', desc: '点卡片或按空格翻面，再按 1 / 2 / 3 给 遗忘 / 模糊 / 掌握。' },
+      { view: 'study', sel: ['#flashExam', '#flashcard'], title: '真题档案', desc: '卡片背面记录这个词在真题里出现过多少句、CEFR 难度，以及带出处的原句。' },
+    ],
   },
   {
-    view: 'study',
-    sel: ['#studySubTabs'],
-    title: '学习 · 卡片学习与测验',
-    desc: '学习页包含两个子标签：「学习」是卡片模式——翻卡看释义、标记认识与否，按遗忘曲线安排复习，学一半退出也能「继续上次」；「测验」从当前词书抽词出四选一选择题，答错立即纠正，成绩计入统计。',
+    id: 'library', name: '词库', desc: '考频分层 · 搜索筛选',
+    steps: [
+      { view: 'library', sel: ['#libSearch', '#tierFilters'], title: '搜索与筛选', desc: '按单词、按层级、按学习状态筛选。' },
+      { view: 'library', sel: ['#libTableBody'], title: '考频列', desc: '有真题考频的词按考频分成 高频 / 掌握 / 了解；没有考频的沿用词表原档。' },
+    ],
   },
   {
-    center: true,
-    title: '学习卡背面 · 真题档案',
-    desc: '翻开学过的词，背面除了释义和例句，还有一块「真题档案」：这个词在多少句真题里出现过（考频）、CEFR 难度，以及带出处、中文翻译和语境解析的真题例句。速记页不显示这些，速记只求快。',
+    id: 'stats', name: '学习统计', desc: '打卡热力 · 趋势',
+    steps: [
+      { view: 'stats', sel: ['#statsHeatmap', '#view-stats'], title: '学习统计', desc: '打卡热力、每日学习量与各词书进度都在这一页。' },
+    ],
   },
   {
-    view: 'rote',
-    sel: ['.rote-sticky'],
-    title: '速记 · 考前快速过词',
-    desc: '这一排是速记工具箱：逐行勾选已掌握的词；「随机打乱」打散顺序防止背位置，「遮罩」盖住英文或中文自查记忆；底部翻页栏可调每页词数，进度自动保存。',
-  },
-  {
-    view: 'course',
-    sel: ['#courseBookCard'],
-    title: '课程 · 教材同步词表',
-    desc: '这里内置大学英语教材配套词表（大一上 · 外研社《新视野大学英语·第三版》），按单元划分；点进单元即可背诵，被盖住的释义/注释点一下就显示，掌握进度按单元记录、随时续背。',
-  },
-  {
-    view: 'import',
-    sel: ['#dropzone'],
-    title: '导入 · 自建专属词书',
-    desc: '把网上的词表变成自己的词书：支持 Excel / CSV / TXT / JSON / Markdown，拖文件进来或直接粘贴即可，表头自动识别、音标缺失自动补全；上方「补录单词」可逐个追加生词，「下载 Excel 模板」里有标准格式示例。',
-  },
-  {
-    view: 'settings',
-    sel: ['#setMergeBtn'],
-    title: '合并词库 · 几本并成一本',
-    desc: '想把四级和考研的高频词合成一本冲刺背？点这里勾选几本词书，重复的词只留一份，音标、释义、例句自动取更全的那份；合并后可保留原词书，不保留也没关系——自建词书会删掉，内置词书只是收进「已隐藏」，随时能恢复。',
-  },
-  {
-    center: true,
-    title: '准备完毕，开始吧！ 🎉',
-    desc: '先去首页点「开始今日学习」完成第一组任务吧。背词贵在每天坚持——祝学习顺利！以后想重温本教程，点左上角头像 → 「新手教程」即可。',
+    id: 'settings', name: '设置', desc: '词书管理 · 备份 · 更新',
+    steps: [
+      { view: 'settings', sel: ['#setMergeBtn'], title: '合并词库', desc: '勾选几本并成一本，重复的词取更全的音标与释义；可选是否保留原词书。' },
+      { view: 'settings', sel: ['#aboutVersion', '#checkUpdateBtn'], title: '版本与更新', desc: '这一行显示当前版本。有新版本时，打开应用会自动提示。' },
+    ],
   },
 ];
+
+// 完整走一遍的顺序：按板块依次展开
+const TOUR_STEPS = GUIDE_SECTIONS.reduce((all, sec) => all.concat(sec.steps), []);
 let tourStep = 0;
 let tourActive = false;
 
@@ -2187,7 +2278,12 @@ function maybeShowTutorial() {
   return true;
 }
 
-function openTour() {
+let tourSteps = TOUR_STEPS;      // 本次运行的步骤（整轮 or 单个板块）
+let tourSection = '';
+
+function openTour(steps, section) {
+  tourSteps = (steps && steps.length) ? steps : TOUR_STEPS;
+  tourSection = section || '';
   tourActive = true;
   tourStep = 0;
   document.body.classList.add('tour-open');
@@ -2195,6 +2291,88 @@ function openTour() {
   m.classList.add('open');
   m.setAttribute('aria-hidden', 'false');
   renderTour();
+}
+
+/* v3.4.0 · ① 提示气泡
+   界面里只留动作，解释收进气泡：点一下才出现，点别处自动收起。 */
+let _tipEl = null;
+function hideTip() {
+  if (!_tipEl) return;
+  _tipEl.classList.remove('on');
+  const el = _tipEl;
+  _tipEl = null;
+  setTimeout(() => el.remove(), 200);
+}
+function showTip(dot, text) {
+  hideTip();
+  const pop = document.createElement('div');
+  pop.className = 'tip-pop';
+  pop.textContent = text;
+  document.body.appendChild(pop);
+  const r = dot.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = Math.min(window.innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2));
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 12) top = r.top - h - 8;   // 下方放不下就翻到上面
+  pop.style.left = left + 'px';
+  pop.style.top = Math.max(12, top) + 'px';
+  requestAnimationFrame(() => pop.classList.add('on'));
+  _tipEl = pop;
+}
+function initTips() {
+  document.addEventListener('click', (e) => {
+    const dot = e.target.closest('.tip[data-tip]');
+    if (dot) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (_tipEl && _tipEl.dataset.for === dot.dataset.tip) { hideTip(); return; }
+      showTip(dot, dot.dataset.tip);
+      if (_tipEl) _tipEl.dataset.for = dot.dataset.tip;
+      return;
+    }
+    if (_tipEl) hideTip();
+  }, true);
+  window.addEventListener('scroll', () => { if (_tipEl) hideTip(); }, { passive: true });
+}
+
+/* v3.4.0：功能索引 —— 教程不再是「一路点到底」，而是按板块挑着看 */
+function renderGuideList() {
+  const box = $('#guideList');
+  if (!box) return;
+  box.innerHTML = GUIDE_SECTIONS.map(sec => {
+    const first = sec.steps[0] || {};
+    return `<button class="guide-item" data-sec="${sec.id}">
+      <span class="guide-item__main">
+        <span class="guide-item__name">${esc(sec.name)}</span>
+        <span class="guide-item__desc">${esc(sec.desc)}</span>
+      </span>
+      <span class="guide-item__go">${sec.steps.length} 步 ›</span>
+    </button>`;
+  }).join('');
+}
+
+function openGuide() {
+  renderGuideList();
+  const m = $('#guideMask');
+  if (!m) return;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+}
+
+function closeGuide() {
+  const m = $('#guideMask');
+  if (!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+}
+
+function startSectionTour(id) {
+  const sec = GUIDE_SECTIONS.find(g => g.id === id);
+  if (!sec) return;
+  closeGuide();
+  const firstView = (sec.steps.find(st => st.view) || {}).view;
+  if (firstView && currentView !== firstView) switchView(firstView);
+  setTimeout(() => openTour(sec.steps, sec.id), 260);
 }
 
 function closeTour(markSeen) {
@@ -2222,14 +2400,17 @@ function tourFindTarget(step) {
 }
 
 function renderTour() {
-  const step = TOUR_STEPS[tourStep];
-  const last = tourStep === TOUR_STEPS.length - 1;
-  $('#tourStepLabel').textContent = `第 ${tourStep + 1} 步 · 共 ${TOUR_STEPS.length} 步`;
+  const step = tourSteps[tourStep];
+  const last = tourStep === tourSteps.length - 1;
+  const secName = tourSection ? (GUIDE_SECTIONS.find(g => g.id === tourSection) || {}).name : '';
+  $('#tourStepLabel').textContent = secName
+    ? `${secName} · 第 ${tourStep + 1}/${tourSteps.length} 步`
+    : `第 ${tourStep + 1} 步 · 共 ${tourSteps.length} 步`;
   $('#tourTitle').textContent = step.title;
   $('#tourDesc').textContent = step.desc;
   $('#tourPrevBtn').classList.toggle('hidden', tourStep === 0);
-  $('#tourNextBtn').textContent = last ? '开始使用 ✓' : '下一步';
-  $('#tourDots').innerHTML = TOUR_STEPS.map((_, i) =>
+  $('#tourNextBtn').textContent = last ? (tourSection ? '完成' : '开始使用 ✓') : '下一步';
+  $('#tourDots').innerHTML = tourSteps.map((_, i) =>
     `<span class="tour-dot ${i === tourStep ? 'active' : ''}"></span>`).join('');
 
   const hole = $('#tourHole');
@@ -2349,7 +2530,7 @@ function renderWhatsNew(view) {
     $('#wnBody').innerHTML = CHANGELOG.map(g => `
       <div class="cl-group">
         <div class="cl-head"><span class="cl-ver">v${g.v}</span><span class="cl-date">${g.date}</span><span class="cl-title">${g.title}</span></div>
-        <ul class="cl-list">${g.items.map(i => `<li>${i}</li>`).join('')}</ul>
+        <ul class="cl-list">${g.items.map(i => `<li>${mdInline(i)}</li>`).join('')}</ul>
       </div>`).join('');
   }
 }
@@ -2638,9 +2819,9 @@ function renderExamCard() {
     card.classList.add('ghost');
     card.innerHTML = `
       <div class="exam-meta">
-        <div class="exam-name">📅 设定考试倒计时</div>
-        <div class="exam-sub">在 设置 → 学习设置 里填入考试名与日期，开启倒计时与智能每日计划 ›</div>
-      </div>`;
+        <div class="exam-name">还没有考试倒计时</div>
+      </div>
+      <span class="exam-go">设定日期 ›</span>`;
     return;
   }
   const name = (s.examName || '考试').trim();
@@ -2858,9 +3039,11 @@ function showStudyCard() {
   const w = item.word;
   $('#flashWord').textContent = w.w;
   $('#flashPhonetic').textContent = w.p ? `/${w.p}/` : '';
-  $('#flashMeaning').textContent = w.m;
+  // 词性单独一行，释义里就不必重复「n.」（否则卡片上会出现两个 n.）
   const posMatch = String(w.m || '').match(/^([a-z]+\.)\s*/i);
-  $('#flashPos').textContent = posMatch ? posMatch[1] : '';
+  const posLabel = posMatch ? posMatch[1] : '';
+  $('#flashPos').textContent = posLabel;
+  $('#flashMeaning').textContent = posLabel ? String(w.m).slice(posMatch[0].length) : w.m;
 
   // v3.3.2：真题档案（考频 / CEFR / 真题例句）——只在学习页，速记不显示
   const wantSents = !!getSettings().showExample;
@@ -2877,6 +3060,8 @@ function showStudyCard() {
 
   // 重置卡片（翻回正面）
   $('#gradeButtons').classList.add('hidden');
+  const gnote = $('#gradeNote');
+  if (gnote) gnote.classList.add('hidden');
   $('#flashcard').classList.remove('revealed');
 
   const total = studyQueue.length;
@@ -2890,11 +3075,15 @@ function revealCard() {
   if ($('#flashcard').classList.contains('revealed')) return;
   $('#flashcard').classList.add('revealed');
   $('#gradeButtons').classList.remove('hidden');
+  const gnote = $('#gradeNote');
+  if (gnote) gnote.classList.remove('hidden');
 }
 
 function gradeCurrent(grade) {
   const item = studyQueue[studyIndex];
   applyGrade(studyBookId, item.word.w, grade);
+  // v3.4.0：学习页的 掌握/模糊/遗忘 单向同步到速记（速记的标记不会反过来影响学习进度）
+  syncRoteFromStudy(studyBookId, item.word.w, grade);
   studyIndex++;
   if (studyIndex >= studyQueue.length) {
     clearStudySession();
@@ -3164,7 +3353,7 @@ let roteWords = [];        // 当前展示顺序的词对象（整本词书）
 let roteBookId = null;     // 跟随 getSettings().bookId
 let roteMask = 'off';      // off | cn | en
 let roteOnlyUndone = false;
-let roteMarks = {};        // { wordKey: 1|2|3 }  1=已掌握(✓) 2=不太熟(△) 3=不认识·本轮已学(红圈)
+let roteMarks = {};        // { wordKey: 1|2|3 }  1=掌握(✓) 2=模糊(△) 3=遗忘(○)
 let roteOrder = [];        // [wordKey, ...]
 let roteRevealed = {};     // { wordKey: { en, cn } }（仅当前页，翻页即清空）
 let rotePage = 1;
@@ -3175,9 +3364,9 @@ const ROTE_MASK_LABEL = { off: '遮罩 · 关', cn: '遮罩 · 隐中文', en: '
 
 // 三态标记：点击循环 空 → 1 → 2 → 3 → 空
 const MARK_META = {
-  1: { cls: 'done', label: '已掌握' },
-  2: { cls: 'half', label: '不太熟' },
-  3: { cls: 'seen', label: '不认识·本轮已学' },
+  1: { cls: 'done', label: '掌握' },
+  2: { cls: 'half', label: '模糊' },
+  3: { cls: 'seen', label: '遗忘' },
 };
 const MARK_SVG = {
   0: '',
@@ -3224,10 +3413,10 @@ function saveRoteState() {
 
 /* ===== v3.3.0：跨词书速记标记同步 =====
    同一个单词常同时出现在多本词书里（四级 / 六级 / 考研 / 自建书…）。切到一本新词书时，
-   与「其它词书已背过」的词重合的部分，可以把 ✓ 已掌握 / △ 不太熟 / 红圈 一并带过来，
+   与「其它词书已背过」的词重合的部分，可以把 ✓ 掌握 / △ 模糊 / ○ 遗忘 一并带过来，
    省得从头再标一遍。本书已经标过的词一律不覆盖；学习进度里已判「掌握」的词也视作已掌握。 */
 const ROTE_SYNC_MODE_LABEL = { ask: '切书时询问', auto: '自动同步', off: '不同步' };
-const ROTE_RANK = { 1: 3, 2: 2, 3: 1 };   // 已掌握 > 不太熟 > 不认识：取其它书里最高的那一档
+const ROTE_RANK = { 1: 3, 2: 2, 3: 1 };   // 掌握 > 模糊 > 遗忘：取其它书里最高的那一档
 
 let _roteSyncTarget = null;      // 当前弹层对应的词书
 let _roteSyncChecked = {};       // 本次会话已检查过的词书，避免反复扫描
@@ -3328,8 +3517,8 @@ function openRoteSyncPrompt(bookId, data) {
   if (stats) {
     const chips = [
       ['done', '已掌握', data.counts[1] || 0],
-      ['half', '不太熟', data.counts[2] || 0],
-      ['seen', '不认识', data.counts[3] || 0],
+      ['half', '模糊', data.counts[2] || 0],
+      ['seen', '遗忘', data.counts[3] || 0],
     ].filter(c => c[2] > 0)
       .map(c => `<span class="rs-chip ${c[0]}"><b>${c[2]}</b>${c[1]}</span>`).join('');
     stats.innerHTML = chips;
@@ -3433,7 +3622,7 @@ function renderRoteProgress() {
   // 保存状态提示（含当前词书与三态说明）
   const meta = getBookMeta(roteBookId);
   const when = roteSavedAt ? formatTime(roteSavedAt) : null;
-  $('#roteHintText').textContent = `词书「${meta ? meta.name : '—'}」 · 点方框循环：✓ 已掌握 → △ 不太熟 → 红圈 不认识 · ${when ? '已自动保存（' + when + '）' : '所有操作自动保存'}`;
+  $('#roteHintText').textContent = `${meta ? meta.name : '—'} · ${when ? '已保存 ' + when : '自动保存'}`;
   // 标题数字旁标注已掌握数
   const doneLabel = $('#roteDoneLabel');
   if (doneLabel) doneLabel.textContent = marked === mastered ? '已标记' : `已标记（含已掌握 ${mastered}）`;
@@ -3465,8 +3654,8 @@ function renderRoteList() {
 
   if (list.length === 0) {
     body.innerHTML = roteOnlyUndone
-      ? '<p class="muted rote-empty">没有「未掌握」的单词了：整本词书都已是 ✓ 已掌握，太棒了！点「显示全部」可以回顾。</p>'
-      : '<p class="muted rote-empty">当前词书没有单词。</p>';
+      ? '<div class="rote-empty"><p class="muted">这本词书已全部掌握。</p><button class="btn btn-outline btn-sm" data-act="show-all">显示全部</button></div>'
+      : '<p class="muted rote-empty">这本词书还没有单词。</p>';
     pager.classList.add('hidden');
     pager.innerHTML = '';
   } else {
@@ -3624,7 +3813,7 @@ function collectUnfamiliar() {
       if (!seen[k]) { seen[k] = true; picked.push(w); }
     }
   }
-  if (!picked.length) { toast('当前没有 △ 不太熟或红圈 不认识的词'); return; }
+  if (!picked.length) { toast('当前没有 △ 模糊 或 ○ 遗忘 的词'); return; }
   const srcName = (getBookMeta(roteBookId) || {}).name || '当前词书';
   const name = prompt(
     `把 ${picked.length} 个不熟词收入新词书，起个名字（最长 24 字）：`,
@@ -3945,7 +4134,8 @@ function renderCourseProgress() {
   $('#courseTotalCount').textContent = total;
   $('#courseProgressFill').style.width = total ? Math.min(100, marked / total * 100).toFixed(1) + '%' : '0%';
   const when = courseSavedAt ? formatTime(courseSavedAt) : null;
-  $('#courseHint').textContent = `单元「${unit.title}」 · 点方框循环：✓ 已掌握 → △ 不太熟 → 红圈 不认识 · ${when ? '已自动保存（' + when + '）' : '所有操作自动保存'}`;
+  const ch = $('#courseHintText');
+  if (ch) ch.textContent = `${unit.title} · ${when ? '已保存 ' + when : '自动保存'}`;
   const doneLabel = $('#courseDoneLabel');
   if (doneLabel) doneLabel.textContent = marked === mastered ? '已标记' : `已标记（含已掌握 ${mastered}）`;
 }
@@ -3968,8 +4158,8 @@ function renderCourseList() {
 
   if (list.length === 0) {
     body.innerHTML = courseOnlyUndone
-      ? '<p class="muted rote-empty">没有「未掌握」的单词了：这个板块都已是 ✓ 已掌握，太棒了！点「显示全部」可以回顾。</p>'
-      : '<p class="muted rote-empty">当前板块没有单词。</p>';
+      ? '<div class="rote-empty"><p class="muted">这个板块的词都已掌握。</p><button class="btn btn-outline btn-sm" data-act="show-all">显示全部</button></div>'
+      : '<p class="muted rote-empty">这个板块还没有单词。</p>';
     pager.classList.add('hidden');
     pager.innerHTML = '';
   } else {
@@ -3995,7 +4185,7 @@ function renderCourseList() {
           title="${mkMeta ? mkMeta.label + '（点击切换）' : '点击标记为已掌握'}">${MARK_SVG[mk] || ''}</button>
         <div class="rote-index">${start + idx + 1}</div>
         <div class="rote-ew"><div class="rote-en ${enMasked ? 'masked' : ''}" data-part="en" data-w="${esc(k)}">${enMasked ? '••••••' : esc(w.w)}</div><div class="rote-phon ${enMasked ? 'masked' : ''}" data-part="phon" data-w="${esc(k)}">${enMasked ? '••••' : phon}</div></div>
-        <div class="rote-cn ${cnMasked ? 'masked' : ''}" data-part="cn" data-w="${esc(k)}">${cnMasked ? '••••••' : esc(w.m)}</div>${note}`;
+        <div class="rote-cnwrap"><div class="rote-cn ${cnMasked ? 'masked' : ''}" data-part="cn" data-w="${esc(k)}">${cnMasked ? '••••••' : esc(w.m)}</div>${note}</div>`;
       frag.appendChild(row);
     });
     body.innerHTML = '';
@@ -4135,7 +4325,7 @@ function openCourseCollectPicker() {
     const m = courseMarks[k];
     if ((m === 2 || m === 3) && !seen[k]) { seen[k] = true; picked.push(w); }
   }
-  if (!picked.length) { toast('本单元还没有 △ 不太熟或红圈 不认识的词'); return; }
+  if (!picked.length) { toast('本单元还没有 △ 模糊 或 ○ 遗忘 的词'); return; }
   coursePickWords = picked;
 
   const lists = getCustomLists();
@@ -4152,7 +4342,7 @@ function openCourseCollectPicker() {
     </button>`).join('');
   $('#coursePickList').innerHTML = items +
     `<button class="course-pick-item cp-new" data-id="__new__"><span class="cp-name">＋ 新建词书…</span><span class="cp-count">收纳为新词书</span></button>`;
-  $('#coursePickSub').textContent = `本单元共 ${picked.length} 个生词（△ 不太熟 / 红圈 不认识），收入后可在速记、学习、测验中复习。`;
+  $('#coursePickSub').textContent = `本单元共 ${picked.length} 个生词（△ 模糊 / ○ 遗忘），收入后可在速记、学习、测验中复习。`;
   $('#coursePickMask').classList.add('open');
 }
 
@@ -4260,7 +4450,7 @@ function renderLibraryTable() {
     const ex = examOf(w.w, bookId);
     let freqHtml = '<span class="w-freq__empty">—</span>';
     if (ex && ex.freq) {
-      const cls = ex.freq >= 100 ? 'hot' : ex.freq >= 40 ? 'warm' : '';
+      const cls = ex.freq >= FREQ_TIER_HOT ? 'hot' : ex.freq >= FREQ_TIER_MID ? 'warm' : '';
       const pct = Math.max(4, Math.min(100, Math.log(ex.freq + 1) / Math.log((freqMax[ex.bank] || 1) + 1) * 100));
       freqHtml = `<span class="w-freq__n ${cls}" title="${esc(EXAM_BANK_NAMES[ex.bank] || '')}真题中出现 ${ex.freq} 句">${ex.freq} 句</span>
         <span class="w-freq__bar"><i style="width:${pct}%"></i></span>`;
@@ -4270,7 +4460,7 @@ function renderLibraryTable() {
       <td class="w-phon">${w.p ? '/' + esc(w.p) + '/' : ''}</td>
       <td class="w-mean">${esc(w.m)}</td>
       <td class="w-freq">${freqHtml}</td>
-      <td><span class="tag ${w.tier != null ? 'tier' + w.tier : 'tier0'}" title="${w.tier != null ? (w.freq != null ? '近5年真题出现 ' + w.freq + ' 次' : '考试频率未知') : '来自课程词表'}">${w.tier != null ? TIER_NAMES[w.tier] : '课程'}</span></td>
+      <td><span class="tag ${w.tier != null ? 'tier' + w.tier : 'tier0'}" title="${w.tier != null ? (w.examFreq ? '真题中出现 ' + w.examFreq + ' 句 · 按考频划分' : '无真题语料，沿用词表原档') : '来自课程词表'}">${w.tier != null ? TIER_NAMES[w.tier] : '课程'}</span></td>
       <td>${statusHtml}</td>
     </tr>`;
   }).join('');
@@ -5869,6 +6059,55 @@ function renderStats() {
   }).join('') + `<p class="muted forecast-note">以上为当前词书「${esc(meta ? meta.name : '—')}」的预计到期数量。</p>`;
 }
 
+/* =========================================================================
+ * v3.4.0 · 极简 Markdown 渲染
+ * 更新说明、更新日志是 Markdown 写的（**加粗**、`代码`、- 列表、[链接](url)），
+ * 以前直接塞进 textContent，用户就看到一堆星号。这里只做「够用」的那几种，
+ * 先转义再加标签，避免把文案里的尖括号当成 HTML。
+ * ========================================================================= */
+function mdInline(text) {
+  let t = esc(String(text == null ? '' : text));
+  // 行内代码优先（里面的星号不该被当成加粗）
+  t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+  t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  t = t.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>');
+  t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return t;
+}
+
+// 块级：段落、- / 1. 列表、> 引用、# 标题
+function mdBlock(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  let list = null;   // 'ul' | 'ol'
+  const closeList = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeList(); continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { closeList(); out.push(`<h4 class="md-h">${mdInline(h[2])}</h4>`); continue; }
+    const quote = line.match(/^>\s?(.*)$/);
+    if (quote) { closeList(); out.push(`<p class="md-quote">${mdInline(quote[1])}</p>`); continue; }
+    const ul = line.match(/^[-*·]\s+(.*)$/);
+    if (ul) {
+      if (list !== 'ul') { closeList(); out.push('<ul class="md-ul">'); list = 'ul'; }
+      out.push(`<li>${mdInline(ul[1])}</li>`);
+      continue;
+    }
+    const ol = line.match(/^\d+[.)]\s+(.*)$/);
+    if (ol) {
+      if (list !== 'ol') { closeList(); out.push('<ol class="md-ol">'); list = 'ol'; }
+      out.push(`<li>${mdInline(ol[1])}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p>${mdInline(line)}</p>`);
+  }
+  closeList();
+  return out.join('');
+}
+
 // ===== 设置 =====
 function renderSettings() {
   renderSettingsValues();
@@ -5906,7 +6145,7 @@ function renderChangelog() {
   $('#changelogBox').innerHTML = CHANGELOG.map(g => `
     <div class="cl-group">
       <div class="cl-head"><span class="cl-ver">v${g.v}</span><span class="cl-date">${g.date}</span><span class="cl-title">${g.title}</span></div>
-      <ul class="cl-list">${g.items.map(i => `<li>${i}</li>`).join('')}</ul>
+      <ul class="cl-list">${g.items.map(i => `<li>${mdInline(i)}</li>`).join('')}</ul>
     </div>`).join('');
 }
 
@@ -6576,14 +6815,27 @@ function bindEvents() {
 
   // ---- 引导式新手教程（v3.1.8）----
   $('#tourNextBtn').addEventListener('click', () => {
-    if (tourStep >= TOUR_STEPS.length - 1) { closeTour(true); toast('教程完成，开始体验吧！'); }
+    if (tourStep >= tourSteps.length - 1) {
+      const wasSection = !!tourSection;
+      closeTour(true);
+      // 单个板块走完：回到功能索引，方便接着看下一块
+      if (wasSection) setTimeout(openGuide, 220);
+    }
     else { tourStep++; renderTour(); }
   });
   $('#tourPrevBtn').addEventListener('click', () => { if (tourStep > 0) { tourStep--; renderTour(); } });
   // 唯一退出口：右上角 ✕（遮罩点击 / Esc / 返回键均不退出）
   $('#tourExitBtn').addEventListener('click', () => closeTour(true));
-  window.addEventListener('resize', () => { if (tourActive && tourStep < TOUR_STEPS.length) positionTour(TOUR_STEPS[tourStep]); });
-  $('#drawerTutorialBtn').addEventListener('click', () => { closeDrawer(); setTimeout(openTour, 260); });
+  window.addEventListener('resize', () => { if (tourActive && tourStep < tourSteps.length) positionTour(tourSteps[tourStep]); });
+  $('#drawerTutorialBtn').addEventListener('click', () => { closeDrawer(); setTimeout(openGuide, 260); });
+  // 功能索引
+  $('#guideClose').addEventListener('click', closeGuide);
+  $('#guideMask').addEventListener('click', (e) => { if (e.target === $('#guideMask')) closeGuide(); });
+  $('#guideList').addEventListener('click', (e) => {
+    const item = e.target.closest('.guide-item');
+    if (item) startSectionTour(item.dataset.sec);
+  });
+  $('#guideAll').addEventListener('click', () => { closeGuide(); setTimeout(() => openTour(TOUR_STEPS, ''), 220); });
 
   // ---- 版本更新告知 ----
   $('#wnOkBtn').addEventListener('click', closeWhatsNew);
@@ -6822,6 +7074,16 @@ function bindEvents() {
   $('#roteRestore').addEventListener('click', roteRestore);
   $('#roteResetChecks').addEventListener('click', roteClearChecks);
   $('#roteList').addEventListener('click', (e) => {
+    // 空状态里的「显示全部」
+    if (e.target.closest('[data-act="show-all"]')) {
+      roteOnlyUndone = false;
+      rotePage = 1;
+      roteRevealed = {};
+      syncRoteButtons();
+      saveRoteState();
+      renderRoteList();
+      return;
+    }
     const chk = e.target.closest('.rote-check');
     if (chk) {
       const row = chk.closest('.rote-item');
@@ -6880,6 +7142,13 @@ function bindEvents() {
   $('#courseRestore').addEventListener('click', courseRestore);
   $('#courseResetChecks').addEventListener('click', courseClearChecks);
   $('#courseList').addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="show-all"]')) {
+      courseOnlyUndone = false;
+      syncCourseButtons();
+      saveCourseState();
+      renderCourseList();
+      return;
+    }
     const chk = e.target.closest('.rote-check');
     if (chk) {
       const row = chk.closest('.rote-item');
@@ -7194,7 +7463,6 @@ function bindEvents() {
       else if (e.key === '1') gradeCurrent('again');
       else if (e.key === '2') gradeCurrent('hard');
       else if (e.key === '3') gradeCurrent('good');
-      else if (e.key === '4') gradeCurrent('easy');
     }
   });
 }
@@ -7234,6 +7502,7 @@ let _updInfo = null;                   // 最近一次查到的版本信息
 let _updFileUri = '';                  // 已下载好的安装包（绝对路径，授权后重试时复用）
 let _updOpenPage = false;              // 下载全失败后，主按钮改为「用浏览器下载」
 let _updBusy = false;
+let _updLastCheck = 0;      // 上次检查时间（防止切前后台反复查）
 let _updListenerBound = false;
 let _updFsListenerBound = false;
 
@@ -7320,7 +7589,7 @@ function openUpdateDialog(info, manual) {
   _updOpenPage = false;
   $('#updTitle').textContent = 'v' + info.ver;
   $('#updSub').textContent = `当前 v${APP_VERSION}` + (info.size ? ` · 安装包约 ${(info.size / 1048576).toFixed(1)} MB` : '');
-  $('#updNotes').textContent = info.notes || '这一版修复了若干问题、优化了细节，建议更新。';
+  $('#updNotes').innerHTML = info.notes ? mdBlock(info.notes) : '<p>修复与优化若干细节。</p>';
   $('#updBadge').textContent = manual ? '可更新' : '发现新版本';
   $('#updProgressWrap').classList.add('hidden');
   $('#updBar').style.width = '0%';
@@ -7345,6 +7614,7 @@ async function checkUpdate(opts) {
   const manual = !!(opts && opts.manual);
   if (_updBusy) return;
   _updBusy = true;
+  _updLastCheck = Date.now();
   if (manual) updSetStatus('正在检查…');
   try {
     const info = await fetchLatestRelease();
@@ -7580,8 +7850,16 @@ function renderUpdSrc() {
 
 function initUpdateChecker() {
   bindUpdateEvents();
-  // 原生端启动 4 秒后静默查一次（不打扰使用，有新版才弹）；网页端只在手动点「检查更新」时查
-  if (isNativeApp()) setTimeout(() => { checkUpdate({ manual: false }); }, 4000);
+  // v3.4.0：每次进入都静默查一次（原生 1.8s 后 / 网页 2.6s 后，等首屏渲染完）；
+  // 有新版本才弹窗，没有就什么都不做
+  const delay = isNativeApp() ? 1800 : 2600;
+  setTimeout(() => { checkUpdate({ manual: false }); }, delay);
+  // 从后台切回前台也补查一次（同一会话 30 分钟内不重复查）
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - (_updLastCheck || 0) < 30 * 60 * 1000) return;
+    checkUpdate({ manual: false });
+  });
 }
 
 function init() {
@@ -7591,6 +7869,9 @@ function init() {
   }
   refreshBookSelect();
   applyTheme();
+  applyNativeInsets();
+  initTips();
+  window.addEventListener('resize', () => { if (isNativeApp()) applyNativeInsets(); });
   watchSystemTheme();
   bindEvents();
   syncThemeButtons();
