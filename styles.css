@@ -5,11 +5,6 @@
  * ========================================================================= */
 
 :root {
-  /* 安全区：v3.4.1 起安卓端不再边到边（内容不进系统栏），这里通常为 0；
-     浏览器 / PWA 里仍读 env()，刘海屏浏览器窗口可用 */
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-
   /* 纸张与表面（v3.1.1 · Apple HIG 配色：iOS 系统分组底 + 纯白卡片） */
   --paper: #f2f2f7;          /* 页面底色：iOS systemGroupedBackground */
   --paper-translucent: rgba(242, 242, 247, .82);  /* v3.1.10 吸顶大标题毛玻璃底 */
@@ -197,7 +192,7 @@ html { scrollbar-color: var(--line-strong) transparent; }
 
 .app { display: flex; min-height: 100vh; position: relative; z-index: 1;
   /* v3.1.10：主区 padding 变量提升到 .app（移动端断点覆盖），供吸顶页头负 margin 引用 */
-  --main-px: clamp(22px, 4vw, 52px); --main-pt: calc(clamp(28px, 4vw, 48px) + var(--safe-top, 0px)); }
+  --main-px: clamp(22px, 4vw, 52px); --main-pt: clamp(28px, 4vw, 48px); }
 
 /* ===== 侧边栏（书封内页） ===== */
 .sidebar {
@@ -385,7 +380,7 @@ html { scrollbar-color: var(--line-strong) transparent; }
 .cp-card {
   width: min(94vw, 470px); max-height: 78vh; overflow-y: auto;
   background: var(--paper-raised); border: 1px solid var(--line-strong);
-  border-radius: 14px 14px 0 0; padding: 18px 18px max(14px, var(--safe-bottom, 0px));
+  border-radius: 14px 14px 0 0; padding: 18px 18px max(14px, env(safe-area-inset-bottom));
   box-shadow: 0 -12px 40px rgba(42, 38, 32, .25);
   animation: cpRise .26s var(--ease-out-quart);
 }
@@ -462,7 +457,7 @@ html.drag-lock, html.drag-lock body { overscroll-behavior: none; }
 .vt-card {
   position: relative; width: min(92vw, 400px); max-height: 86vh; overflow-y: auto;
   background: var(--paper-raised); border: 1px solid var(--line-strong);
-  border-radius: 12px; padding: 34px 26px max(20px, var(--safe-bottom, 0px));
+  border-radius: 12px; padding: 34px 26px max(20px, env(safe-area-inset-bottom));
   text-align: center; box-shadow: 0 18px 60px rgba(42, 38, 32, .35);
   animation: vtPop .38s cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -989,7 +984,7 @@ html.drag-lock, html.drag-lock body { overscroll-behavior: none; }
   --topbar-h: 0px;
   /* v3.3.0：吸顶细条高度 —— 页头视觉收缩后的实际高度（含状态栏安全区），
      也是速记 / 课程吸顶工具栏的 top 基准 */
-  --ph-bar: calc(38px + var(--safe-top, 0px));
+  --ph-bar: calc(38px + env(safe-area-inset-top, 0px));
 }
 
 /* ===== 页头：折叠大标题（v3.1.10 · iOS Large Title / Android CollapsingToolbar 风格） =====
@@ -1150,7 +1145,7 @@ html.drag-lock, html.drag-lock body { overscroll-behavior: none; }
   transform: translateX(-102%);
   transition: transform .32s var(--ease-out-quart);
   display: flex; flex-direction: column;
-  padding: 22px 18px calc(18px + var(--safe-bottom, 0px));
+  padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1645,7 +1640,7 @@ body.drawer-open { overflow: hidden; }
 .mobile-nav {
   display: none;
   position: fixed; left: 14px; right: 14px;
-  bottom: calc(10px + var(--safe-bottom, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   padding: 8px 10px;
   background: var(--tabbar-bg);
@@ -1724,11 +1719,11 @@ body.drawer-open { overflow: hidden; }
   /* v3.1.9 曾把变量裸写在断点顶层，导致解析器把后面的 .main 规则一并吞掉，
      底部给悬浮 Tab 让位的 104px padding 失效 —— 课程单元页最后一行被 Tab 永久遮住（无法滑到底的 bug）。
      v3.1.10 修复：变量挂到 .app 选择器上 */
-  .app { flex-direction: column; --main-px: 16px; --main-pt: calc(18px + var(--safe-top, 0px)); }
-  .main { padding: 18px 16px calc(104px + var(--safe-bottom, 0px)); max-width: 100%; }
+  .app { flex-direction: column; --main-px: 16px; --main-pt: 18px; }
+  .main { padding: 18px 16px calc(104px + env(safe-area-inset-bottom, 0px)); max-width: 100%; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .home-columns { grid-template-columns: 1fr; }
-  .toast, .ftoast { bottom: calc(108px + var(--safe-bottom, 0px)); }
+  .toast, .ftoast { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 
   /* 速记吸顶栏与屏幕两侧贴合，滚动时更像原生工具条 */
   .rote-sticky {
@@ -1759,7 +1754,7 @@ body.drawer-open { overflow: hidden; }
   .book-select-compact { max-width: 104px; padding: 7px 24px 7px 9px; font-size: 11.5px; }
 
   /* 个人中心抽屉 */
-  .drawer { padding: calc(18px + var(--safe-top, 0px)) 15px calc(16px + var(--safe-bottom, 0px)); }
+  .drawer { padding: 18px 15px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .drawer-stats { gap: 6px; }
   .ds-num { font-size: 17px; }
 
@@ -2541,7 +2536,7 @@ button:active:not(:disabled), .book-chip:active:not(.dragging),
     border-radius: 22px 22px 0 0;
     border-bottom: none;
     max-height: 88vh;
-    padding-bottom: max(20px, var(--safe-bottom, 0px));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
     transform: translateY(100%);
     transition: transform .32s cubic-bezier(.32, .72, 0, 1); /* iOS sheet 曲线 */
     position: relative;
@@ -3058,10 +3053,10 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 
 /* ---- 4. 平板端：内容定宽居中 + 双列布局（竖屏平板 701~820px） ---- */
 @media (min-width: 701px) and (max-width: 820px) {
-  .app { --main-px: 26px; --main-pt: calc(24px + var(--safe-top, 0px)); }
+  .app { --main-px: 26px; --main-pt: 24px; }
   .main {
     max-width: 760px; margin: 0 auto; width: 100%;
-    padding: var(--main-pt) var(--main-px) calc(112px + var(--safe-bottom, 0px));
+    padding: var(--main-pt) var(--main-px) calc(112px + env(safe-area-inset-bottom, 0px));
   }
   .home-columns { grid-template-columns: 1fr 1fr; gap: 22px; }
   .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -3076,7 +3071,7 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
     width: min(540px, calc(100% - 40px));
   }
   .drawer { width: min(420px, 82vw); }
-  .toast, .ftoast { bottom: calc(116px + var(--safe-bottom, 0px)); }
+  .toast, .ftoast { bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---- 5. 平板横屏 / 桌面临界：设置页双列，内容不再被拉得过宽 ---- */
@@ -3123,7 +3118,7 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 @media (min-width: 821px) and (orientation: landscape) and (max-height: 1000px) {
   .sidebar {
     width: 208px;
-    padding: 18px 14px calc(14px + var(--safe-bottom, 0px));
+    padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;                 /* 极端矮屏才滚，正常高度全部可见 */
   }
   .sidebar .user-entry { padding: 8px; gap: 10px; }
@@ -3159,9 +3154,7 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 }
 .upd-mask.open { display: flex; }
 .upd-card {
-  width: min(440px, 100%); max-height: calc(100vh - 40px);
-  overflow-y: auto; overflow-x: hidden;            /* v3.4.0：禁止横向拖动 */
-  overscroll-behavior: contain;
+  width: min(440px, 100%); max-height: calc(100vh - 40px); overflow: auto;
   background: var(--paper-raised); border-radius: 20px;
   padding: 22px 20px 16px; box-shadow: var(--shadow-md);
   animation: choiceIn .26s var(--ease-out-quart);
@@ -3180,9 +3173,7 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   margin-top: 14px; padding: 12px 13px; border-radius: 12px;
   background: var(--paper-deep); border: 1px solid var(--line);
   font-size: 13px; line-height: 1.72; color: var(--ink-sub);
-  max-height: 34vh; overflow-y: auto; overflow-x: hidden;
-  touch-action: pan-y; overscroll-behavior: contain;
-  word-break: break-word; overflow-wrap: anywhere;   /* 长链接也不撑出横向滚动条 */
+  max-height: 34vh; overflow: auto; white-space: pre-wrap;
 }
 .upd-notes:empty { display: none; }
 .upd-progress { margin-top: 14px; display: flex; align-items: center; gap: 10px; }
@@ -3381,10 +3372,19 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 :root[data-theme="dark"] .exam-dist__chip { background: #262320; }
 
 /* =========================================================================
- * v3.4.0 · 三个交互修复 + 顶部自然过渡
+ * v3.4.4 · 界面回归 v3.3.1 布局：以下全部是「功能所需」的样式追加
+ * （v3.3.2 真题语料之后新增的功能与修复），不包含任何视觉改版层：
+ * v3.4.0 设计系统收口 / v3.4.1 视觉焕新 / v3.4.2 编辑式排版 / v3.4.4 质感打磨
+ * 的纯装饰规则全部不再引入，UI 观感回到 v3.3.1。
  * ========================================================================= */
 
-/* ---- 2. 课程行：中文释义与英文注释放进同一列，左边缘严格对齐 ---- */
+/* ---- 安全区变量（原生端 insets 停用后恒为 0；浏览器读 env()） ---------- */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ---- 课程行：中文释义与英文注释放进同一列，左边缘严格对齐（v3.4.0） -- */
 .rote-cnwrap {
   flex: 1 1 0; min-width: 0;
   display: flex; flex-direction: column; gap: 3px;
@@ -3394,33 +3394,30 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   flex: none; padding-left: 0; margin: 0;
 }
 @media (max-width: 600px) {
-  /* 手机端仍是「英文一行、中文+注释换行」：整列一起缩进，注释跟着中文走 */
   .rote-cnwrap { flex: 1 1 100%; padding-left: 60px; }
   .rote-cnwrap .rote-cn { padding-left: 0; }
 }
 
-/* 空状态：一句话 + 一个动作按钮 */
+/* 空状态：一句话 + 一个动作按钮（v3.4.0） */
 .rote-empty {
   display: flex; flex-direction: column; align-items: center; gap: 12px;
   padding: 40px 20px; text-align: center;
 }
 .rote-empty p { margin: 0; }
 
-/* ---- 3. 翻卡：背面绝对定位，卡片高度只由正面决定 -------------------------
- * 旧版两面都在 grid 里参与布局 → 背面加了「真题档案」后，卡片被撑到最高那面，
- * 正面下方留一大片空白，翻卡像在「展开」而不是「翻转」。
- * 现在背面 absolute 覆盖（同尺寸），翻转只做 rotateY，尺寸全程恒定。 */
+/* ---- 翻卡：背面绝对定位，卡片高度只由正面决定（v3.4.0） --------------
+ * 背面 absolute 覆盖（同尺寸），翻转只做 rotateY，尺寸全程恒定。 */
 .flashcard { perspective: 1600px; --ease-flip: cubic-bezier(.22, .68, 0, 1); }
 .flashcard-inner {
-  display: block;                /* 只有正面参与布局 */
-  height: min(58vh, 500px);      /* 高度恒定：翻卡不再「展开」，背面内容自带滚动 */
+  display: block;
+  height: min(58vh, 500px);
   transition: transform .52s var(--ease-flip);
   will-change: transform;
 }
 .flash-front { position: relative; height: 100%; }
 .flash-back {
   position: absolute; inset: 0;
-  display: block;                /* 内部自己排版，内容超高时整面滚动 */
+  display: block;
   overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: 24px 30px;
@@ -3432,27 +3429,27 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   align-items: center; justify-content: center;
   gap: 0;
 }
-/* 卡片里已有真题档案时，内容一般超过一屏：靠背面的滚动条兜底，
-   内部档案块不再单独限高（避免出现「滚动里的滚动」） */
 .flash-back .exam-file { max-height: none; overflow: visible; margin-top: 16px; }
 @media (max-width: 600px) {
   .flash-back { padding: 20px 18px 24px; }
   .flashcard-inner { height: min(54vh, 460px); }
 }
+/* v3.4.2 修复：内容超高时 flex 居中会把顶部顶出滚动原点且无法滚回
+   （真机上表现为背面顶部文字被裁切），改为可滚动对齐；隐藏卡内滚动条 */
+.flash-back { scrollbar-width: none; }
+.flash-back::-webkit-scrollbar { display: none; }
+.flash-back-inner { justify-content: flex-start; margin: auto 0; }
 
-/* 评级三档：底色再压深一点，弱化「荧光感」，字色加深保证对比 */
+/* ---- 评级三档配色（v3.4.0 三档制；沿用 v3.3.1 的柔和浅底） ----------- */
 .grade-again { background: var(--accent-soft); color: var(--accent); border-color: rgba(95, 126, 158, .18); }
 .grade-hard  { background: var(--warn-soft);   color: var(--warn);   border-color: rgba(183, 138, 62, .2); }
 .grade-good  { background: var(--good-soft);   color: var(--good);   border-color: rgba(76, 143, 110, .2); }
 :root[data-theme="dark"] .grade-again { color: var(--accent); }
 .grade-btn:hover { border-color: currentColor; }
+.grade-buttons { margin-top: 12px; }
+.tier-tip { margin-left: 2px; }
 
-
-/* =========================================================================
- * v3.4.0 · 功能索引 / 更新说明排版 / ① 气泡
- * ========================================================================= */
-
-/* ---- 功能索引弹层 ---- */
+/* ---- 功能索引弹层（v3.4.0） ------------------------------------------- */
 .guide-card { max-height: 78vh; display: flex; flex-direction: column; }
 .guide-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .guide-title { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: .3px; }
@@ -3472,16 +3469,15 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   padding: 12px 14px; cursor: pointer; text-align: left;
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
   font: inherit; color: var(--ink);
-  transition: border-color .16s var(--ease-out), background .16s var(--ease-out), transform .16s var(--ease-out);
+  transition: border-color .16s var(--ease-out), background .16s var(--ease-out);
 }
 .guide-item:hover { border-color: var(--accent); background: var(--accent-soft); }
-.guide-item:active { transform: scale(.99); }
 .guide-item__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .guide-item__name { font-size: 14.5px; font-weight: 650; }
 .guide-item__desc { font-size: 12px; color: var(--ink-muted); }
 .guide-item__go { flex-shrink: 0; font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* ---- 更新说明的 Markdown 排版 ---- */
+/* ---- 更新说明的 Markdown 排版（v3.4.0） ------------------------------- */
 .upd-notes p { margin: 0 0 8px; }
 .upd-notes p:last-child { margin-bottom: 0; }
 .upd-notes .md-h { margin: 12px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
@@ -3498,13 +3494,18 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   border-radius: 5px; padding: 0 4px; font-size: 12px;
 }
 .upd-notes a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+/* 更新面板禁止横向拖动（v3.4.0 #12） */
+.upd-card { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.upd-notes {
+  overflow-y: auto; overflow-x: hidden;
+  touch-action: pan-y; overscroll-behavior: contain;
+  word-break: break-word; overflow-wrap: anywhere;
+}
 
-/* ---- 圈形「!」提示气泡：默认不显示，点一下才出来 ----
- * 用途：把「必要但不必常驻」的解释收起来（按钮为什么这么设计、数值口径等），
- * 让界面只剩动作本身。用法：<span class="tip" data-tip="说明">!</span> */
+/* ---- 圈形「!」提示气泡（v3.4.0） --------------------------------------- */
 .tip {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: 50%;   /* 圆圈里一个感叹号 */
+  width: 16px; height: 16px; border-radius: 50%;
   border: 1.2px solid var(--line-strong); color: var(--ink-muted);
   font-size: 11px; font-weight: 800; line-height: 1;
   font-family: var(--sans);
@@ -3523,11 +3524,7 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 }
 .tip-pop.on { opacity: 1; transform: translateY(0) scale(1); }
 
-/* ---- 速记/课程工具条的图例与元信息（v3.4.0 文案瘦身） ---- */
-.rote-hint {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-top: 8px; font-size: 12px; color: var(--ink-muted); line-height: 1.5;
-}
+/* ---- 速记/课程工具条图例（v3.4.0 文案瘦身） ---------------------------- */
 .rote-legend { display: inline-flex; align-items: center; gap: 8px; }
 .rote-legend b {
   font-weight: 600; font-size: 11.5px; letter-spacing: .2px;
@@ -3539,217 +3536,25 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 .rote-hint-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rote-hint .link-btn { flex-shrink: 0; }
 
-/* 评级按钮区（三档） */
-.grade-buttons { margin-top: 12px; }
-.tier-tip { margin-left: 2px; }
-
-/* =========================================================================
- * v3.4.0 · 设计系统收口
- * 依据 transitions.dev 的动效 token（进慢出快）+ 本项目既有的纸张/雾蓝基调：
- * 半径、间距、阴影、时长全部收成变量，组件只引用变量，不再散落魔法数字。
- * ========================================================================= */
-:root {
-  /* 半径 */
-  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
-  /* 间距（4 的倍数） */
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
-  /* 动效：进慢出快 */
-  --dur-quick: 150ms; --dur-fast: 250ms; --dur-slow: 400ms; --dur-emph: 500ms;
-  --ease-smooth: cubic-bezier(.22, 1, .36, 1);
-  --ease-bounce: cubic-bezier(.34, 1.36, .64, 1);
-  --ease-out-soft: cubic-bezier(.16, 1, .3, 1);
-  /* 层次 */
-  --shadow-xs: 0 1px 2px rgba(17, 20, 24, .04);
-  --shadow-card: 0 1px 2px rgba(17, 20, 24, .05), 0 8px 24px -18px rgba(17, 20, 24, .28);
-  --shadow-float: 0 12px 40px -20px rgba(17, 20, 24, .38);
-}
-:root[data-theme="dark"] {
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .3);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px -20px rgba(0, 0, 0, .8);
-  --shadow-float: 0 16px 44px -22px rgba(0, 0, 0, .9);
-}
-
-/* ---- 按钮：统一高度 / 半径 / 按压反馈 / 键盘焦点 ---- */
-.btn {
-  border-radius: var(--r-sm);
-  padding: 11px 16px;
-  font-size: 14px; font-weight: 600;
-  letter-spacing: .2px;
-  transition: background var(--dur-quick) var(--ease-smooth),
-              color var(--dur-quick) var(--ease-smooth),
-              border-color var(--dur-quick) var(--ease-smooth),
-              transform var(--dur-quick) var(--ease-smooth),
-              box-shadow var(--dur-quick) var(--ease-smooth);
-}
-.btn:active { transform: scale(.975); }
-.btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: var(--r-xs); }
-.btn-large { padding: 14px 20px; font-size: 15px; border-radius: var(--r-md); }
-.btn-primary { box-shadow: 0 1px 2px rgba(17, 20, 24, .12), 0 6px 18px -12px rgba(95, 126, 158, .6); }
-.btn-primary:active { box-shadow: 0 1px 2px rgba(17, 20, 24, .14); }
-.btn:focus-visible, .tier-chip:focus-visible, .book-chip:focus-visible,
-.nav-item:focus-visible, .drawer-item:focus-visible, .guide-item:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 2px;
-}
-
-/* ---- 卡片 / 面板：统一描边与投影 ---- */
-.panel, .stat-card, .rote-sticky, .course-book {
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-}
-.stat-card { border: 1px solid var(--line); }
-.stat-num { font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
-.stat-label { letter-spacing: .3px; }
-
-/* ---- 评级按钮：三档并排（移动端不再折成 2+1） ---- */
-.grade-buttons { gap: 10px; }
-.grade-btn {
-  flex: 1 1 0; min-width: 0;
-  padding: 15px 6px; font-size: 15px; font-weight: 650;
-  border-radius: var(--r-md);
-  border: 1px solid transparent;
-}
-.grade-btn:hover { transform: translateY(-1px); }
-.grade-key {
-  margin-left: 6px; opacity: .6;
-  background: rgba(0, 0, 0, .07); border-radius: var(--r-pill);
-}
-@media (max-width: 720px) {
-  .grade-buttons { flex-wrap: nowrap; gap: 8px; }
-  .grade-btn { flex: 1 1 0; font-size: 14.5px; padding: 14px 4px; }
-  .grade-key { display: none; }
-}
-
-/* ---- 输入类控件：统一高度与聚焦环 ---- */
-.input, .select, select.input, input.input {
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  transition: border-color var(--dur-quick) var(--ease-smooth),
-              box-shadow var(--dur-quick) var(--ease-smooth);
-}
-.input:focus, select.input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(95, 126, 158, .16);
-}
-
-/* ---- 视图切换：模糊交叉溶解（transitions.dev 签名手法） ---- */
-.view.active { animation: viewBlurIn var(--dur-fast) var(--ease-smooth) both; }
-@keyframes viewBlurIn {
-  from { opacity: 0; filter: blur(2px); transform: translateY(4px); }
-  to   { opacity: 1; filter: blur(0); transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .view.active { animation: none; }
-}
-
-/* ---- 底部弹层：进 400ms / 出 350ms ---- */
-.cp-mask .cp-card {
-  transition: transform var(--dur-slow) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth);
-}
-@media (max-width: 720px) {
-  .cp-card { border-radius: var(--r-xl) var(--r-xl) 0 0; }
-}
-
-/* 倒计时为空时：一句话 + 一个动作 */
+/* 倒计时为空时：一句话 + 一个动作（v3.4.1） */
 .exam-card.ghost { justify-content: space-between; }
 .exam-go { font-size: 12.5px; color: var(--accent); flex-shrink: 0; }
 
-/* =========================================================================
- * v3.4.1 · 视觉焕新（beUI 手感 + transitions.dev 动效 token）
- * 原则：底子仍是 iOS 分组纸面，但强调色给渐变、按钮给弹簧按压、
- * 卡片给更柔和的圆角与层次阴影 —— 肉眼可见的焕新，不破坏既有骨架。
- * ========================================================================= */
-:root {
-  /* 强调色升级：雾蓝加深一档 + 主按钮渐变 */
-  --accent: #557a9e;
-  --accent-deep: #42658a;
-  --accent-grad: linear-gradient(135deg, #6388ac 0%, #42658a 100%);
-  --accent-glow: 0 2px 6px rgba(66, 101, 138, .28), 0 10px 26px -10px rgba(66, 101, 138, .5);
-  --tier1: #c26a60;
-  --tier2: #bd8544;
-  --tier3: #557a9e;
-  --spring: cubic-bezier(.34, 1.56, .64, 1);   /* 按压回弹 */
-}
-:root[data-theme="dark"] {
-  --accent: #92b2d2;
-  --accent-deep: #aac6e0;
-  --accent-grad: linear-gradient(135deg, #5d7fa1 0%, #476b8f 100%);
-  --accent-glow: 0 2px 6px rgba(0, 0, 0, .35), 0 10px 26px -12px rgba(146, 178, 210, .35);
-}
-
-/* ---- 主按钮：渐变面 + 光晕投影 + 弹簧按压 ---- */
-.btn-primary {
-  background: var(--accent-grad);
-  border-color: transparent;
-  box-shadow: var(--accent-glow);
-}
-.btn-primary:hover { background: var(--accent-grad); filter: brightness(1.06); }
-.btn-primary:active { transform: scale(.965); box-shadow: 0 1px 3px rgba(66, 101, 138, .3); }
-
-/* ---- 卡片：圆角统一 16px，层次阴影，悬停轻微上浮（桌面） ---- */
-.panel, .stat-card, .rote-sticky, .course-book, .study-card .flashcard-inner {
-  border-radius: var(--r-lg, 16px);
-  box-shadow: var(--shadow-card);
-}
-@media (hover: hover) and (min-width: 721px) {
-  .course-book, .course-unit { transition: transform .25s var(--ease-smooth), box-shadow .25s var(--ease-smooth); }
-  .course-book:hover, .course-unit:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
-}
-
-/* ---- 分段控件 / 筛选芯片：弹簧按压 + 选中态渐变描边 ---- */
-.study-subtab:active, .tier-chip:active, .book-chip:active { transform: scale(.95); }
-.study-subtab { transition: background .22s var(--ease-smooth), color .22s var(--ease-smooth), box-shadow .22s var(--ease-smooth), transform .18s var(--spring); }
-.study-subtab.active {
-  background: var(--paper-raised);
-  box-shadow: 0 1px 2px rgba(17, 20, 24, .1), 0 0 0 1px rgba(85, 122, 158, .22);
-}
-.tier-chip.active {
-  background: var(--accent-soft); color: var(--accent-deep);
-  box-shadow: inset 0 0 0 1px rgba(85, 122, 158, .35);
-}
-
-/* ---- 进度条：渐变填充（速记/课程进度保持绿色语义，不改） ---- */
-.study-progress-fill, .today-mini-fill, .drawer-today-fill {
-  background: var(--accent-grad);
-}
-
-/* ---- 评级三档：彩色渐变底 + 弹簧 ---- */
-.grade-btn { transition: transform .18s var(--spring), box-shadow .18s var(--ease-smooth), filter .18s var(--ease-smooth); }
-.grade-btn:active { transform: scale(.94); }
-.grade-again { background: linear-gradient(150deg, #eef3f7, #e3ebf3); color: var(--accent-deep); }
-.grade-hard  { background: linear-gradient(150deg, #f8f1e3, #f2e7d2); color: #8a6425; }
-.grade-good  { background: linear-gradient(150deg, #e9f4ed, #ddeee4); color: #3e7d5c; }
-:root[data-theme="dark"] .grade-again { background: linear-gradient(150deg, #2a3846, #22303d); color: var(--accent); }
-:root[data-theme="dark"] .grade-hard  { background: linear-gradient(150deg, #3a3122, #312a1c); color: var(--warn); }
-:root[data-theme="dark"] .grade-good  { background: linear-gradient(150deg, #243528, #1e2d22); color: var(--good); }
-
-/* ---- 首页统计卡：数字描边与层次阴影统一 ---- */
-.stat-card { transition: transform .22s var(--ease-smooth); }
-.stat-card:hover { transform: translateY(-1px); }
-
-/* =========================================================================
- * v3.4.1 · 课程单元页吸顶头：返回按钮不再随正文滚走，顶端不再空洞
- * （单元页没有 page-head，v3.3.0 起工具栏贴在 --ph-bar 下面，
- *   正文一滚，返回按钮也走了，工具栏上方露出一条 38px 的空带）
- * ========================================================================= */
+/* ---- 课程单元页吸顶返回条（v3.4.1 + v3.4.3 实底化） ------------------- */
 #courseStudy .view-back {
-  position: sticky; top: var(--safe-top, 0px); z-index: 35;
+  position: sticky; top: var(--safe-top, 0px); z-index: 46;
   display: flex; align-items: center;
   width: calc(100% + var(--main-px, 16px) * 2);
   margin: 0 calc(var(--main-px, 16px) * -1) 0;
   padding: 9px var(--main-px, 16px) 9px;
-  background: var(--paper-translucent);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
-  border-bottom: 0.5px solid var(--line);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
 }
-#view-course #courseSticky { top: calc(var(--safe-top, 0px) + 37px); }
+#view-course #courseSticky { top: calc(var(--safe-top, 0px) + 38px); }
 
-/* =========================================================================
- * v3.4.1 · 学习板块一屏化：进度条 + 翻卡 + 评级按钮正好占满一屏，不滑动
- * ========================================================================= */
+/* ---- 学习板块一屏化（v3.4.1 #5）：进度条 + 翻卡 + 评级一屏放下 --------- */
 .study-card {
-  --study-chrome: 208px;   /* 页头 + 分段标签 + 上下留白（桌面估算） */
+  --study-chrome: 208px;
   display: flex; flex-direction: column;
   height: calc(100dvh - var(--safe-top, 0px) - var(--study-chrome));
   max-height: 680px;
@@ -3759,31 +3564,14 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 .study-card .flashcard-inner { height: 100%; min-height: 0; }
 .study-card .grade-buttons { flex: none; margin-top: 12px; }
 @media (max-width: 720px) {
-  /* 移动端还要给悬浮底部导航（约 68px + 下边距）留出空间 */
   .study-card { --study-chrome: 254px; max-height: none; }
   .study-card .flashcard-inner { min-height: 0; }
   .flashcard-inner { min-height: 0; }
 }
 
-/* =========================================================================
- * v3.4.3 · 回归经典界面 + 顶端重叠修复
- * 1) 吸顶页头改不透明实底：滚动时正文从页头下穿过不再透出（头像/大标题
- *    永远压在实底上，不与内容重合）。吸顶态同时由 JS 的 .stuck 类兜底，
- *    不依赖 clamp(calc()) 这类高级特性，老 WebView 也稳定。
- * 2) 恢复 v3.4.1 经典视觉后，保留两条功能修复：翻卡背面顶部裁切、
- *    课程单元页吸顶层不透明。
- * 3) 首页统计卡换同色系浅底配色（用户指定保留的这一处改动）。
- * ========================================================================= */
-
-/* ---- 1. 吸顶页头：实底化 ------------------------------------------------ */
-.page-head {
-  /* 页头自身永不透明：即使 WebView 不支持任何 var/calc 组合，
-     内容也只会被页头挡住，绝不会透出来与头像、标题重合 */
-  background: var(--paper);
-}
+/* ---- 吸顶页头实底化（v3.4.3 #2 顶端重合修复） -------------------------- */
+.page-head { background: var(--paper); }
 .page-head::before {
-  /* 原「38px 毛玻璃细条」升级为整块实底 + 38px 处一根细分割线：
-     吸顶后视觉仍是「细条 + 正文在其下滚动」，但没有任何透出 */
   height: 100%;
   background: linear-gradient(to bottom,
     var(--paper) 0,
@@ -3796,30 +3584,10 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   border-bottom: 0;
   box-shadow: none;
 }
-/* JS 显式吸顶标记：clamp() 失效时也能保证实底与分割线出现 */
 .page-head.stuck::before { opacity: 1; }
-
-/* 速记/课程吸顶工具栏：必须压在页头实底之上（页头 z-index 40） */
 .rote-sticky { z-index: 45; }
 
-/* 课程单元页：返回条实底（原毛玻璃），工具栏贴其下 */
-#courseStudy .view-back {
-  background: var(--paper);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  z-index: 46;
-}
-
-/* ---- 2. 功能修复保留 ---------------------------------------------------- */
-/* 翻卡背面：内容超高时顶部不再被裁切（居中溢出改为可滚动对齐），隐藏卡内滚动条 */
-.flash-back { scrollbar-width: none; }
-.flash-back::-webkit-scrollbar { display: none; }
-.flash-back-inner {
-  justify-content: flex-start;
-  margin: auto 0;
-}
-
-/* ---- 3. 首页统计卡配色（浅色同色系 wash） ------------------------------- */
+/* ---- 首页统计卡浅底配色（v3.4.3 #1 用户指定保留） ---------------------- */
 .stat-card:has(.accent-green) { background: #edf4ef; }
 .stat-card:has(.accent-orange) { background: #f7f1e4; }
 .stat-card:has(.accent-blue) { background: #eef1f7; }
@@ -3832,3 +3600,25 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
 :root[data-theme="dark"] .stat-card:has(.accent-green) { background: #1d2b22; }
 :root[data-theme="dark"] .stat-card:has(.accent-orange) { background: #2d2719; }
 :root[data-theme="dark"] .stat-card:has(.accent-blue) { background: #232838; }
+
+/* ---- v3.4.4 rev2 · 吸顶页头渲染加固（Android WebView 合成层差异） ------
+ * 部分 WebView 上正文里带 transform/will-change 的元素会被提升为独立图层，
+ * 合成时盖到 sticky 页头之上，z-index 失效 → 标题与正文重合（桌面无法复现）。
+ * 强制页头/工具栏独立合成层 + 独立堆叠上下文，多重兜底。 */
+.page-head {
+  transform: translateZ(0);
+  isolation: isolate;
+}
+.rote-sticky,
+#courseStudy .view-back {
+  transform: translateZ(0);
+  isolation: isolate;
+}
+.page-head::before,
+.page-head::after {
+  z-index: 0;
+}
+.page-head > * {
+  position: relative;
+  z-index: 1;
+}

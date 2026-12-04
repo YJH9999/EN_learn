@@ -10,10 +10,22 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.4.3';
+const APP_VERSION = '3.4.4';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.4',
+    date: '2026-12-04',
+    title: '界面回归 v3.3.1 · 顶端重叠彻底修复',
+    items: [
+      '**界面布局回归 v3.3.1**：撤回 v3.4.0 起的界面改版与历次视觉调整（设计系统收口、渐变焕新、编辑式排版、胶囊按钮与负字距打磨），按钮、卡片、页头、配色全部回到 v3.3.1 的经典观感；v3.3.2 以来的全部功能原样保留',
+      '**彻底修复顶端标题与正文重叠**：部分手机 WebView 上正文图层会盖到吸顶页头之上（z-index 失效的合成层差异，桌面浏览器无法复现），这次给页头 / 速记工具栏 / 课程返回条强制独立渲染层 + 独立堆叠上下文，并把实底条出现时机提前到滚动约 34px，任何机型上标题都压在实底上、不再与内容同框',
+      '**修复速记 / 课程标记按钮读屏播报**：三态标记切换后「未标记」的读屏标签不再残留，跟随实际状态播报（已掌握 / 模糊 / 遗忘）',
+      '保留 v3.4.3 的首页统计卡浅底配色与吸顶页头实底化修复',
+      '新增 DESIGN.md 设计规范文件：记录本项目的设计令牌（配色 / 字体 / 圆角 / 间距），后续迭代有据可依',
+    ],
+  },
   {
     v: '3.4.3',
     date: '2026-12-04',
@@ -1838,7 +1850,9 @@ function updateHeadProgress() {
   }
   // v3.4.3：吸顶态用 .stuck 类兜底 —— 部分 WebView 对 opacity: clamp(calc(...))
   // 支持不完整时，靠类切换保证吸顶条 / 实底一定出现，顶端永不与正文重叠
-  const stuck = p >= 0.55;
+  // v3.4.4 rev2：阈值 0.55 → 0.35，实底条更早出现（滚动 34px 即到位），
+  // 过渡区更短，正文与标题同框的机会更小
+  const stuck = p >= 0.35;
   if (stuck !== _headStuck) {
     _headStuck = stuck;
     const h = activeHead();
@@ -3858,7 +3872,9 @@ function roteToggleCheck(k) {
     const btn = row.querySelector('.rote-check');
     if (btn) {
       btn.innerHTML = MARK_SVG[next] || '';
-      btn.setAttribute('aria-checked', next === 1 ? 'true' : 'false');
+      // v3.4.4：aria 同步——label 跟随当前标记，三态语义（掌握=选中、模糊=半选）
+      btn.setAttribute('aria-checked', next === 1 ? 'true' : next === 2 ? 'mixed' : 'false');
+      btn.setAttribute('aria-label', `${k}：${meta ? meta.label : '未标记'}，点击切换`);
       btn.title = meta ? meta.label + '（点击切换）' : '点击标记为已掌握';
     }
     // v2.7.2：行内角标已移除，状态由行底色与方框图形表达
@@ -4323,7 +4339,9 @@ function courseToggleCheck(k) {
     const btn = row.querySelector('.rote-check');
     if (btn) {
       btn.innerHTML = MARK_SVG[next] || '';
-      btn.setAttribute('aria-checked', next === 1 ? 'true' : 'false');
+      // v3.4.4：aria 同步——label 跟随当前标记，三态语义（掌握=选中、模糊=半选）
+      btn.setAttribute('aria-checked', next === 1 ? 'true' : next === 2 ? 'mixed' : 'false');
+      btn.setAttribute('aria-label', `${k}：${meta ? meta.label : '未标记'}，点击切换`);
       btn.title = meta ? meta.label + '（点击切换）' : '点击标记为已掌握';
     }
   }
