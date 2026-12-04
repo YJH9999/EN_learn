@@ -82,7 +82,7 @@
           <div class="today-mini-nums"><span id="miniDone">0</span> / <span id="miniTotal">0</span></div>
           <div class="today-mini-bar"><div id="miniBar" class="today-mini-fill"></div></div>
         </div>
-        <div class="streak"><svg class="streak-flame" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3 4 7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 4-8 7-12z"/></svg> 连续 <span id="miniStreak">0</span> 天<span class="sidebar-ver">v3.4.4</span></div>
+        <div class="streak"><svg class="streak-flame" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3 4 7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 4-8 7-12z"/></svg> 连续 <span id="miniStreak">0</span> 天<span class="sidebar-ver">v3.4.5</span></div>
       </div>
     </aside>
 
@@ -315,9 +315,9 @@
             </div>
           </div>
           <div class="grade-buttons hidden" id="gradeButtons">
-            <button class="btn grade-btn grade-again" data-grade="again">遗忘<span class="grade-key">1</span></button>
-            <button class="btn grade-btn grade-hard" data-grade="hard">模糊<span class="grade-key">2</span></button>
-            <button class="btn grade-btn grade-good" data-grade="good">掌握<span class="grade-key">3</span></button>
+            <button class="btn grade-btn grade-again" data-grade="again">遗忘</button>
+            <button class="btn grade-btn grade-hard" data-grade="hard">模糊</button>
+            <button class="btn grade-btn grade-good" data-grade="good">掌握</button>
           </div>
         </div>
 
@@ -408,13 +408,11 @@
             <button class="tier-chip" data-tier="3">了解</button>
             <span class="tip tier-tip" data-tip="有真题考频的词按考频分档：≥20 句为高频、10–19 句为掌握、更少为了解；没有考频的词沿用词表原档。">!</span>
           </div>
-          <div class="lib-status-filter">
-            <select id="libStatus" class="input">
-              <option value="all">全部状态</option>
-              <option value="new">未学习</option>
-              <option value="learning">学习中</option>
-              <option value="mastered">已掌握</option>
-            </select>
+          <div class="lib-status-filter" id="libStatusFilters" role="group" aria-label="学习状态筛选">
+            <button class="tier-chip status-chip active" data-status="all" type="button">全部状态</button>
+            <button class="tier-chip status-chip" data-status="new" type="button">未学习</button>
+            <button class="tier-chip status-chip" data-status="learning" type="button">学习中</button>
+            <button class="tier-chip status-chip" data-status="mastered" type="button">已掌握</button>
           </div>
         </div>
         <div class="library-count" id="libCount"></div>

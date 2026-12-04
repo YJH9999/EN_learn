@@ -10,10 +10,21 @@
 'use strict';
 
 // ===== 版本 =====
-const APP_VERSION = '3.4.4';
+const APP_VERSION = '3.4.5';
 const APP_NAME = 'Token';
 const AUTHOR_MAIL = 'YJH_9999@163.com';
 const CHANGELOG = [
+  {
+    v: '3.4.5',
+    date: '2026-12-04',
+    title: '状态栏适配 · 学习页一页化 · Claude 暖沙主题',
+    items: [
+      '**适配 Android 15 系统状态栏**：新版安卓强制应用内容延伸到状态栏/手势条下面，导致正文与系统栏重叠——现在原生端把系统栏区域转成内容留白，正文永远从状态栏下方开始，状态栏底色与页面同色（深浅主题自动跟随）',
+      '**学习页一页化**：真题例句默认收起（点「真题例句 N 句 ▾」展开），评级三个按钮改为**一排放置**并去掉 1/2/3 键位标注；卡片内容**垂直居中**，展开例句后自动变为顶部对齐可滚动，不裁切',
+      '**Claude 暖沙衬线主题**：基于 awesome-design-md 的 Anthropic 设计语言重制配色——奶油画布、珊瑚橙行动色、衬线大标题、发丝线分层，深浅双主题，仅一套主色 + 一套强调色',
+      '**词库筛选一致化**：「全部状态」下拉框换成与层级筛选同款的按钮组（全部状态 / 未学习 / 学习中 / 已掌握），风格统一',
+    ],
+  },
   {
     v: '3.4.4',
     date: '2026-12-04',
@@ -985,22 +996,24 @@ function saveSettings(s) { saveJSON(LS.settings, s); }
 // ===== 主题（v2.7.0 深色模式）=====
 let themeMedia = null; // prefers-color-scheme 监听器缓存
 
-// v3.1.7：系统栏颜色跟随应用主题（与 CSS 变量保持一致）
-const SYSBAR_COLORS = { light: '#f2f2f7', dark: '#000000' };
+// v3.1.7：系统栏颜色跟随应用主题（与 CSS 变量保持一致；v3.4.5 起 Claude 暖沙色板）
+const SYSBAR_COLORS = { light: '#f0eee6', dark: '#181715' };
 function syncSystemBars(resolved) {
   const color = SYSBAR_COLORS[resolved] || SYSBAR_COLORS.light;
   // PWA / 移动浏览器：theme-color meta（地址栏 / 下拉刷新底色）
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', color);
-  // v3.4.1：撤回 v3.4.0 的透明 overlay —— 状态栏恢复不透明、与页面同底色，
-  // WebView 内容从状态栏下方开始，正文与顶端不再堆叠（不依赖 insets 实测）
   try {
     const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
     if (SB) {
-      if (SB.setOverlaysWebView) SB.setOverlaysWebView({ overlay: false });
+      // 图标明暗跟随主题（浅色页面用深色图标）
       SB.setStyle({ style: resolved === 'dark' ? 'Dark' : 'Light' });
       if (SB.setBackgroundColor) SB.setBackgroundColor({ color });
     }
+    // v3.4.5：Android 15+ 强制边到边，setStatusBarColor 失效 —— 状态栏/手势条
+    // 区域显示的是 content 根视图背景色，由本地插件按主题写成页面同色
+    const DS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.DownloadSaver;
+    if (DS && DS.setBarColor) DS.setBarColor({ color });
   } catch (e) { /* 插件不可用时静默跳过 */ }
 }
 
@@ -1475,16 +1488,20 @@ function renderExamFile(w, withSents) {
       </div>
       ${s[4] && i === 0 ? `<div class="exam-sent__note">${mdInline(s[4])}</div>` : ''}
     </div>`;
-  box2.innerHTML = card(sents[0], 0)
-    + (sents[1] ? `<button class="exam-sent__more" id="examMoreBtn">再看一句真题</button><div id="examSentMore" class="hidden">${card(sents[1], 1)}</div>` : '');
-  const moreBtn = $('#examMoreBtn');
-  if (moreBtn) {
-    moreBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      $('#examSentMore').classList.remove('hidden');
-      moreBtn.remove();
-    });
-  }
+  // v3.4.5：真题例句默认收起 —— 点一下展开全部，保持卡片一屏；再点收起
+  box2.innerHTML = `
+    <button class="exam-sents-toggle" id="examSentsToggle" type="button">
+      真题例句 <b>${sents.length}</b> 句<span class="exam-sents-arrow" aria-hidden="true">▾</span>
+    </button>
+    <div id="examSentsBody" class="exam-sents-body hidden">${sents.map((s, i) => card(s, i)).join('')}</div>`;
+  const sentsToggle = $('#examSentsToggle');
+  sentsToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const body = $('#examSentsBody');
+    const open = body.classList.toggle('hidden') === false;
+    sentsToggle.classList.toggle('open', open);
+    sentsToggle.setAttribute('aria-expanded', String(open));
+  });
 }
 
 // ===== 内置词库全局索引（用于导入自动匹配补全） =====
@@ -2326,7 +2343,7 @@ const GUIDE_SECTIONS = [
     steps: [
       { view: 'library', sel: ['#libSearch'], title: '搜索', desc: '按单词或释义片段搜当前词书。' },
       { view: 'library', sel: ['#tierFilters'], title: '层级筛选', desc: '有真题考频的词按考频分档：≥20 句为高频、10–19 句为掌握、更少为了解；没有考频的词沿用词表原档。' },
-      { view: 'library', sel: ['#libStatus'], title: '状态筛选', desc: '按学习进度筛：未学习 / 学习中 / 已掌握。' },
+      { view: 'library', sel: ['#libStatusFilters'], title: '状态筛选', desc: '按学习进度筛：未学习 / 学习中 / 已掌握。' },
       { view: 'library', sel: ['#libTableBody'], title: '表格列', desc: '单词 / 音标 / 释义 / 考频（数字+热度条）/ 层级 / 学习状态；手机上考频收进单词格的小字。' },
       { view: 'library', sel: ['#libPagination'], title: '分页', desc: '词表分页浏览。' },
     ],
@@ -4526,7 +4543,7 @@ function renderLibraryTable() {
   const search = $('#libSearch').value.trim().toLowerCase();
   const activeChip = $('#tierFilters .tier-chip.active');
   const tier = activeChip ? activeChip.dataset.tier : 'all';
-  const status = $('#libStatus').value;
+  const status = document.querySelector('#libStatusFilters .status-chip.active')?.dataset.status || 'all';
 
   let filtered = words.filter(w => {
     if (tier !== 'all' && String(w.tier) !== tier) return false;
@@ -7278,7 +7295,12 @@ function bindEvents() {
 
   // ---- 词库 ----
   $('#libSearch').addEventListener('input', () => { libPage = 1; renderLibraryTable(); });
-  $('#libStatus').addEventListener('change', () => { libPage = 1; renderLibraryTable(); });
+  $('#libStatusFilters').addEventListener('click', (e) => {
+    const chip = e.target.closest('.status-chip');
+    if (!chip) return;
+    document.querySelectorAll('#libStatusFilters .status-chip').forEach(c => c.classList.toggle('active', c === chip));
+    libPage = 1; renderLibraryTable();
+  });
   $$('#tierFilters .tier-chip').forEach(chip => chip.addEventListener('click', () => {
     $$('#tierFilters .tier-chip').forEach(c => c.classList.remove('active'));
     chip.classList.add('active');

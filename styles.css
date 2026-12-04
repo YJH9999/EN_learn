@@ -1768,9 +1768,9 @@ body.drawer-open { overflow: hidden; }
   .flash-example { font-size: 13px; }
   .flash-reveal-hint { margin-top: 20px; }
 
-  /* 评分按钮 2×2 */
-  .grade-buttons { flex-wrap: wrap; gap: 8px; }
-  .grade-btn { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  /* v3.4.5：评级三按钮一排放置（不再 2×2） */
+  .grade-buttons { gap: 8px; }
+  .grade-btn { flex: 1 1 calc(33.33% - 6px); min-width: 0; padding-left: 4px; padding-right: 4px; }
 
   /* 测验 */
   .quiz-question { padding: 26px 18px; }
@@ -3622,3 +3622,142 @@ body.tour-open .mobile-nav .nav-item.active .nav-icon { color: var(--accent); }
   position: relative;
   z-index: 1;
 }
+
+/* =========================================================================
+ * v3.4.5 · 学习页一页化 + 词库筛选一致化
+ * ========================================================================= */
+
+/* ---- 真题例句默认收起：可点开的折叠条 --------------------------------- */
+.exam-sents-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; margin-top: 14px; padding: 9px 10px;
+  background: none; border: 0; border-top: 1px solid var(--exam-line, var(--line));
+  color: var(--exam-accent, var(--accent)); font-size: 12.5px; font-weight: 600;
+  letter-spacing: .3px; cursor: pointer; font-family: inherit;
+  transition: opacity .14s var(--ease-out);
+}
+.exam-sents-toggle b { font-variant-numeric: tabular-nums; }
+.exam-sents-toggle:active { opacity: .6; }
+.exam-sents-arrow {
+  display: inline-block; font-size: 10px;
+  transition: transform .22s var(--ease-out);
+}
+.exam-sents-toggle.open .exam-sents-arrow { transform: rotate(180deg); }
+.exam-sents-body { margin-top: 12px; }
+
+/* ---- 词库「状态筛选」与层级筛选同款 chip（原 select 已替换） ------------ */
+.lib-status-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.status-chip { white-space: nowrap; }
+
+/* ---- 学习页兜底：真题展开后卡片内部滚动，评级按钮仍固定在卡片外 -------- */
+.flash-back .exam-sents-body { word-break: break-word; }
+
+/* 状态标签不换行（窄列里「未学习」不再折成两行） */
+.word-table .tag { white-space: nowrap; }
+
+/* =========================================================================
+ * v3.4.5 · Claude 暖沙衬线主题（awesome-design-md / claude DESIGN.md）
+ * 原则：奶油画布 + 浅纸卡片 + 发丝线；珊瑚橙是唯一行动色；
+ * 衬线只给展示层（页头大标题 / 单词 / 数字），正文保持无衬线；
+ * 层次靠色块对比，阴影极少（0 1px 3px 8%）。深色用 Claude 暗色表面系。
+ * ========================================================================= */
+:root {
+  --paper: #f0eee6;              /* 画布：tinted cream */
+  --paper-translucent: rgba(240, 238, 230, .88);
+  --paper-raised: #faf9f5;       /* 卡片：canvas 亮面 */
+  --paper-deep: #e8e0d2;         /* 深分组：surface-cream-strong */
+  --ink: #141413;
+  --ink-sub: #3d3d3a;
+  --ink-muted: #8c8981;
+  --line: #e6dfd8;               /* hairline */
+  --line-strong: #d9d1c3;
+  --accent: #cc785c;             /* 珊瑚橙 · 唯一行动色 */
+  --accent-deep: #a9583e;
+  --accent-soft: #f2e6df;
+  --good: #2f7a63;               /* 深化的 accent-teal（文字对比达标） */
+  --good-soft: #e3efe9;
+  --warn: #9c6d14;               /* 深化的 amber */
+  --warn-soft: #f6ecd4;
+  --bad: #c64545;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  --grade-again-h: #efe9de;
+  --grade-hard-h: #f0e2c8;
+  --grade-good-h: #e9d0c5;
+  /* 真题档案：暖纸系与画布同族 */
+  --exam-paper: #f5f0e8;
+  --exam-line: #e6dfd8;
+  --exam-accent: #a8742f;
+}
+:root[data-theme="dark"] {
+  --paper: #181715;              /* surface-dark */
+  --paper-translucent: rgba(24, 23, 21, .88);
+  --paper-raised: #252320;       /* surface-dark-elevated */
+  --paper-deep: #1f1e1b;         /* surface-dark-soft */
+  --ink: #faf9f5;                /* on-dark */
+  --ink-sub: #c9c6bf;
+  --ink-muted: #a09d96;          /* on-dark-soft */
+  --line: #2e2b28;
+  --line-strong: #3b3835;
+  --accent: #d18a6f;             /* 珊瑚橙提亮一档 */
+  --accent-deep: #e0a088;
+  --accent-soft: rgba(209, 138, 111, .14);
+  --good: #5db8a6;               /* accent-teal 原值（暗底对比够） */
+  --good-soft: rgba(93, 184, 166, .13);
+  --warn: #e8a55a;               /* accent-amber 原值 */
+  --warn-soft: rgba(232, 165, 90, .13);
+  --bad: #d96060;
+  --exam-paper: #1f1e1b;
+  --exam-line: #3b3835;
+  --exam-accent: #d4a55e;
+}
+
+/* ---- 阴影收口：Claude 系统「色块优先、阴影罕见」 ----------------------- */
+:root {
+  --shadow-xs: 0 1px 2px rgba(20, 20, 19, .05);
+  --shadow-sm: 0 1px 3px rgba(20, 20, 19, .08);
+  --shadow-md: 0 2px 6px rgba(20, 20, 19, .08);
+}
+:root[data-theme="dark"] { --shadow-xs: none; --shadow-sm: none; --shadow-md: none; }
+
+/* ---- 按钮圆角 8px（Claude rounded.md） --------------------------------- */
+.btn { border-radius: 8px; }
+.btn-primary { background: var(--accent); }
+.btn-primary:hover { background: var(--accent-deep); }
+.btn-primary:active { background: var(--accent-deep); }
+
+/* ---- 评级三档（Claude 语义） -------------------------------------------
+ * 遗忘 = 中性奶油（不施色）；模糊 = 琥珀软底；掌握 = 珊瑚橙实心（行动色） */
+.grade-again { background: var(--paper-raised); color: var(--ink-muted); border-color: var(--line-strong); }
+.grade-hard  { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.grade-good  { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.grade-good:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+:root[data-theme="dark"] .grade-again { background: var(--paper-deep); color: var(--ink-muted); }
+:root[data-theme="dark"] .grade-hard  { color: var(--warn); }
+:root[data-theme="dark"] .grade-good  { background: var(--accent); color: #181715; font-weight: 700; }
+
+/* ---- 首页统计卡：暖色 wash（替换 v3.4.3 的冷色 wash） ------------------- */
+.stat-card:has(.accent-green) { background: #e3efe9; }
+.stat-card:has(.accent-orange) { background: #f6ecd4; }
+.stat-card:has(.accent-blue) { background: #f2e3db; }
+.stat-card:has(.accent-green)::before { background: #2f7a63; }
+.stat-card:has(.accent-orange)::before { background: #b98a2e; }
+.stat-card:has(.accent-blue)::before { background: #b05c3f; }
+.stat-num.accent-green { color: #2f7a63; }
+.stat-num.accent-orange { color: #9c6d14; }
+.stat-num.accent-blue { color: #b05c3f; }
+:root[data-theme="dark"] .stat-card:has(.accent-green) { background: rgba(93, 184, 166, .1); }
+:root[data-theme="dark"] .stat-card:has(.accent-orange) { background: rgba(232, 165, 90, .1); }
+:root[data-theme="dark"] .stat-card:has(.accent-blue) { background: rgba(209, 138, 111, .12); }
+:root[data-theme="dark"] .stat-num.accent-green { color: #5db8a6; }
+:root[data-theme="dark"] .stat-num.accent-orange { color: #e8a55a; }
+:root[data-theme="dark"] .stat-num.accent-blue { color: #d18a6f; }
+
+/* ---- 头像：墨底奶油字（Claude 黑色标志位） ----------------------------- */
+.avatar-face { background: #141413; color: #faf9f5; }
+:root[data-theme="dark"] .avatar-face { background: #faf9f5; color: #141413; }
+
+/* ---- 选中态统一珊瑚（分段控件 / chip / 开关） --------------------------- */
+.tier-chip.active { background: var(--accent); color: #ffffff; border-color: var(--accent); box-shadow: inset 0 -2px 0 rgba(0,0,0,.1); }
+.study-subtab.active { background: var(--paper-raised); color: var(--accent); }
+.course-tab.active { color: var(--accent); }
+.nav-item.active, .nav-item.active .nav-text { color: var(--accent); }

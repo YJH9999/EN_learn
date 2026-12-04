@@ -9,7 +9,9 @@ import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
+import android.graphics.Color;
 import android.os.Environment;
+import android.view.View;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
@@ -284,5 +286,22 @@ public class DownloadSaverPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("调起安装失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * v3.4.5：设置系统栏 padding 区背景色（状态栏 / 手势条露出的区域）。
+     * Android 15+ 强制边到边后，setStatusBarColor 失效，这片区域显示的是
+     * content 根视图的背景 —— JS 按主题传入页面同色即可无缝衔接。
+     */
+    @PluginMethod
+    public void setBarColor(PluginCall call) {
+        String color = call.getString("color", "#FFFFFF");
+        getActivity().runOnUiThread(() -> {
+            try {
+                View content = getActivity().findViewById(android.R.id.content);
+                content.setBackgroundColor(Color.parseColor(color));
+            } catch (Exception ignored) { }
+            call.resolve();
+        });
     }
 }
